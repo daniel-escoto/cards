@@ -15,6 +15,9 @@ const vm = require("node:vm");
     keybinds: { showBoard: "b" },
     keybindLabel: (key) => (key ? key.toUpperCase() : ""),
     escapeHtml: (value) => String(value).replace(/"/g, "&quot;"),
+    HoldemUI: {
+      keyBadgeHtml: (key) => `<kbd aria-hidden="true">${String(key)}</kbd>`,
+    },
   };
   vm.runInNewContext(
     `${source.slice(start, end)}\nthis.template = rabbitFaceDownTemplate;`,
@@ -31,7 +34,17 @@ const vm = require("node:vm");
     assert.doesNotMatch(html, /[2-9TJQKA][shdc♠♥♦♣]|card-rank|data-code/, "no card data");
   }
   assert.match(first, /rabbit-hint/);
+  assert.match(first, /class="rabbit-shortcut"/);
+  assert.match(first, /<kbd aria-hidden="true">B<\/kbd>/);
   assert.doesNotMatch(other, /rabbit-hint/);
+  assert.doesNotMatch(other, /rabbit-shortcut/);
+
+  // Same breakpoint as Ready/Chart: hide the badge on narrow / touch layouts.
+  const css = fs.readFileSync(require.resolve("../public/styles.css"), "utf8");
+  assert.match(
+    css,
+    /@media \(max-width: 779px\)\s*\{[^}]*\.card\.rabbit-hint \.rabbit-shortcut[^}]*display:\s*none/s,
+  );
 }
 
 // 2. Keyboard + tap flow through the real listener (DOM / socket stubbed).
