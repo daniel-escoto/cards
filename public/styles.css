@@ -3102,10 +3102,11 @@ button.has-shortcut > kbd,
   text-decoration: none;
   pointer-events: none;
 }
-/* Colored primary buttons (Ready, Fold/danger, Call/Raise, Try again): translucent badge
+/* Colored primary buttons (Ready, Fold/danger, Call/Raise, Try again, Next/Done): translucent badge
    matching main — light border + white letter on the button color (game + Trainer). */
 .game-buttons > button.has-shortcut:not(.secondary):not(.ghost):not(.danger-outline) > kbd,
 .hand-review-retry-bar > .hand-review-try-again.has-shortcut > kbd,
+.hand-review-retry-bar > .hand-review-advance.has-shortcut > kbd,
 .raise-action.has-shortcut > kbd {
   border-color: var(--color-raw-93);
   color: var(--color-raw-90);
@@ -3649,6 +3650,8 @@ button.has-shortcut > kbd,
   flex: 0 0 auto;
   align-self: flex-start;
   pointer-events: auto;
+  display: inline-grid;
+  place-items: center;
   width: 42px;
   min-width: 42px;
   max-width: 42px;
@@ -3659,6 +3662,11 @@ button.has-shortcut > kbd,
   font-size: var(--font-size-24);
   line-height: 1;
   transform: none;
+}
+.hand-row .hand-review-close.icon-btn > svg {
+  display: block;
+  width: 16px;
+  height: 16px;
 }
 .hand-row .hand-review-close[hidden] {
   display: none !important;
@@ -3938,7 +3946,7 @@ body.hand-review-open.hand-review-retrying .control-panel > .bet-controls {
   pointer-events: auto;
 }
 /* Title row only — close moved to .hand-row (top-right with pot).
-   One line: HAND REVIEW · 1 mistake (reclaims a full summary line for verdict copy). */
+   Quiet kicker so the verdict mark is the first thing you read. */
 .hand-review-chrome-head {
   display: block;
   min-width: 0;
@@ -3957,12 +3965,14 @@ body.hand-review-open.hand-review-retrying .control-panel > .bet-controls {
   white-space: nowrap;
   text-overflow: ellipsis;
   line-height: 1.3;
+  color: var(--muted);
 }
 .hand-review-kicker .eyebrow {
   margin: 0;
   flex: 0 0 auto;
   font-size: var(--font-size-10);
   line-height: 1.3;
+  color: var(--muted);
 }
 .hand-review-summary-sep {
   flex: 0 0 auto;
@@ -3978,8 +3988,8 @@ body.hand-review-open.hand-review-retrying .control-panel > .bet-controls {
 .hand-review-summary {
   margin: 0;
   min-width: 0;
-  color: var(--text);
-  font-size: var(--font-size-12);
+  color: var(--muted);
+  font-size: var(--font-size-11);
   font-weight: 700;
   letter-spacing: 0;
   text-transform: none;
@@ -3989,7 +3999,8 @@ body.hand-review-open.hand-review-retrying .control-panel > .bet-controls {
   text-overflow: ellipsis;
 }
 /* Verdict fills leftover chrome space; panel height stays on the live tracks.
-   Clip inside the verdict track — never paint under Try again / Show answer. */
+   Clip inside the verdict track — never paint under Try again / Show answer.
+   Mark is the visual hero (Krug: verdict first). */
 .hand-review-verdict {
   display: grid;
   align-content: start;
@@ -4027,11 +4038,25 @@ body.hand-review-open .hand-review-verdict.is-idle {
   visibility: hidden;
 }
 .hand-review-verdict-mark {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-6);
+  font-size: var(--font-size-18);
   font-weight: 800;
+  line-height: 1.2;
+}
+.hand-review-verdict-mark > svg {
+  flex: 0 0 auto;
+  width: 16px;
+  height: 16px;
+}
+.hand-review-verdict-label {
+  min-width: 0;
 }
 .hand-review-verdict-why {
   color: var(--muted);
   font-weight: 650;
+  font-size: var(--font-size-13);
   white-space: normal;
   overflow-wrap: anywhere;
   word-break: break-word;
@@ -4053,8 +4078,17 @@ body.hand-review-open .hand-review-verdict.is-idle {
   color: color-mix(in srgb, var(--danger) 92%, var(--text));
 }
 .hand-review-verdict.is-context {
-  color: var(--muted);
-  font-weight: 650;
+  color: var(--text);
+  font-weight: 800;
+  font-size: var(--font-size-16);
+  line-height: 1.25;
+}
+.hand-review-verdict.is-context .hand-review-verdict-why {
+  color: var(--text);
+  font-weight: 800;
+  font-size: var(--font-size-16);
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
 }
 /* Neutral to-act prompt (retry) — not the mistake/error look. */
 .hand-review-verdict.is-prompt {
@@ -4206,7 +4240,7 @@ body.hand-review-open .hand-review-verdict.is-idle {
   overflow: hidden;
   text-overflow: ellipsis;
 }
-/* Retry/continue row: sits directly above nav. Same even split + gap as Fold/Call /
+/* Retry/continue/advance row: sits directly above nav. Same even split + gap as Fold/Call /
    Ready|Review (is-result). Idle collapses — slack absorbs the gap. */
 .hand-review-retry-bar {
   display: flex;
@@ -4218,7 +4252,8 @@ body.hand-review-open .hand-review-verdict.is-idle {
   min-height: 0;
   box-sizing: border-box;
 }
-.hand-review-retry-bar:not(.hidden):not(.is-idle):has(> .hand-review-try-again) {
+.hand-review-retry-bar:not(.hidden):not(.is-idle):has(> .hand-review-try-again),
+.hand-review-retry-bar:not(.hidden):not(.is-idle):has(> .hand-review-advance) {
   min-height: var(--cp-action-btn-h);
 }
 .hand-review-retry-bar.hidden,
@@ -4236,7 +4271,8 @@ body.hand-review-open .hand-review-retry-bar.is-idle {
   pointer-events: none;
 }
 .hand-review-retry-bar > .hand-review-try-again,
-.hand-review-retry-bar > .hand-review-show-answer {
+.hand-review-retry-bar > .hand-review-show-answer,
+.hand-review-retry-bar > .hand-review-advance {
   flex: 1 1 0;
   min-width: 0;
   min-height: var(--cp-action-btn-h);
@@ -4250,47 +4286,11 @@ body.hand-review-open .hand-review-retry-bar.is-idle {
   text-decoration: none;
   box-shadow: none;
 }
-/* Continue uses shared .text-action-link — no ghost/button chrome or focus box. */
+/* Continue after a retry answer is the primary advance button (same slot as Next/Done). */
 .hand-review-retry-bar > .action-links {
   flex: 0 0 auto;
   width: auto;
   min-height: 0;
-}
-.hand-review-retry-bar .hand-review-continue.text-action-link,
-.control-panel .hand-review-continue.text-action-link {
-  flex: 0 0 auto;
-  width: auto;
-  min-width: 0;
-  min-height: 0;
-  height: auto;
-  padding: 0;
-  border: 0 !important;
-  border-radius: 0;
-  background: transparent !important;
-  box-shadow: none !important;
-  color: var(--muted);
-  font-size: var(--font-size-13);
-  font-weight: 700;
-  line-height: 1.3;
-  text-decoration: underline;
-  text-underline-offset: 2px;
-  transform: none;
-}
-.control-panel .hand-review-continue.text-action-link:focus {
-  outline: none;
-  box-shadow: none;
-  border: 0;
-  background: transparent;
-}
-.control-panel .hand-review-continue.text-action-link:focus-visible {
-  outline: 3px solid var(--color-raw-6);
-  outline-offset: 2px;
-}
-.control-panel .hand-review-continue.text-action-link:hover,
-.control-panel .hand-review-continue.text-action-link:active {
-  background: transparent !important;
-  color: var(--text);
-  transform: none;
 }
 /* Hand-complete between hands: Ready + Review (+ optional Show hand) share the row evenly. */
 .control-panel.is-result > .game-buttons {

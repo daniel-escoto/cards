@@ -28,9 +28,10 @@ Read this before any UI change. Prefer shared helpers in `public/ui.ts` and shar
 ## Hand Review
 
 - Hand Review **stops only on the hero’s decisions** (and the final result frame).
-- **Continue review** advances to the next landable step (do not re-call paint with the same index — that early-returns).
-- Retry must not overlap the HAND REVIEW header (`turnInfo` stays empty/hidden while retrying).
-- Header is one line (`HAND REVIEW · 1 mistake`); tighten chrome gaps before growing the panel. Verdict why-copy is one short line (ideally ≤8 words, ≤12 max); never paint under Try again — clamp/ellipsis inside the verdict track if needed. Try again / Show answer share Fold/Call horizontal insets and even flex.
+- **One obvious primary action** per step: Mistake → Try again (+ Show answer secondary); Best/Fine → Next; last step / Result → Done; after a retry answer → Continue (primary).
+- **Continue** advances to the next landable step (do not re-call paint with the same index — that early-returns).
+- Retry must not overlap the HAND REVIEW header (`turnInfo` stays empty/hidden while retrying). Retry prompt reads `Retry · …` (not “Your turn”).
+- Header is one quiet line (`HAND REVIEW · 1 mistake` or `Solid hand`); the **verdict mark is the first thing you read**. Step label is plain (`1 of 2 · Preflop · You fold`). Verdict why-copy is one short line (ideally ≤8 words, ≤12 max); never paint under Try again — clamp/ellipsis inside the verdict track if needed. Try again / Show answer share Fold/Call horizontal insets and even flex.
 
 ## Visual regression
 

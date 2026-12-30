@@ -67,10 +67,10 @@ assert.ok(panel && chrome && head && turnInfo && closeBtn && verdict);
 // Paint a retry chrome: header + prompt verdict + live buttons visible via body class.
 document.body.classList.add("hand-review-open", "hand-review-retrying");
 chrome.classList.remove("hidden");
-summary.textContent = "1 decision · 1 mistake";
+summary.textContent = "1 mistake";
 verdict.classList.remove("hidden");
 verdict.className = "hand-review-verdict is-prompt";
-verdict.textContent = "Your turn · Pot 60 · Call 20";
+verdict.textContent = "Retry · Pot 60 · Call 20";
 turnInfo.textContent = ""; // production leaves this empty during retry
 turnInfo.classList.remove("your-turn");
 gameButtons.innerHTML =

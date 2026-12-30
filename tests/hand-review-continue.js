@@ -19,7 +19,8 @@ const html = fs.readFileSync(path.join(root, "public/index.html"), "utf8");
 assert.match(tableSrc, /function continueHandReview/);
 assert.match(
   tableSrc,
-  /textActionLink\("Continue review", \(\) => continueHandReview\(\)\)/,
+  /hand-review-continue[\s\S]{0,120}continueHandReview\(\)/,
+  "Continue primary must call continueHandReview()",
 );
 assert.doesNotMatch(
   tableSrc,
@@ -27,15 +28,15 @@ assert.doesNotMatch(
   "Continue must not call paintHandReviewStep(sameIndex) without force — that early-returns",
 );
 assert.match(tableSrc, /paintHandReviewStep\(handReviewStepIndex, \{ force: true \}\)/);
-assert.match(tableSrc, /Your retry: Correct/);
-assert.match(tableSrc, /Your retry: Still off/);
+assert.match(tableSrc, /kind: "correct"/);
+assert.match(tableSrc, /kind: "retry-wrong"/);
 assert.match(tableSrc, /appendHandReviewResultStep/);
 assert.match(
   tableSrc,
   /Fold often completes in the same update — still append the result frame/,
 );
 
-// Enter activates Continue when the link is present.
+// Enter activates Continue when the advance button is present.
 assert.match(eventsSrc, /hand-review-continue/);
 assert.match(eventsSrc, /event\.key === "Enter"/);
 
@@ -43,7 +44,8 @@ assert.match(eventsSrc, /event\.key === "Enter"/);
 assert.match(css, /\.hand-row \.hand-review-close\.icon-btn\s*\{[^}]*min-height:\s*42px/s);
 assert.match(html, /hand-row[\s\S]*id="handReviewCloseBtn"/);
 assert.match(tableSrc, /handReviewCloseBtn\.hidden = false/);
-assert.match(tableSrc, /textActionLink\("Continue review"/);
+assert.match(tableSrc, /hand-review-advance/);
+assert.match(tableSrc, /classList\.add\("hand-review-continue"\)/);
 
 // Built JS must exist (npm test runs build first).
 const tableJs = fs.readFileSync(path.join(root, "dist/public/app-table.js"), "utf8");
@@ -202,6 +204,7 @@ const context = {
   document,
   console,
   HandReview,
+  HoldemUI: undefined,
   handReviewActive: true,
   handReviewSavedState: { id: "room", bigBlind: 20, players: [] },
   handReviewStepIndex: 0,
@@ -257,7 +260,22 @@ const context = {
     return item.reason;
   },
   handReviewMistakeNudge() {
-    return "There was a better play here.";
+    return "Try a different play.";
+  },
+  handReviewVerdictIcon(kind) {
+    return kind === "best" ? "✓" : kind === "mistake" ? "✗" : "~";
+  },
+  handReviewVerdictMarkEl(label, iconKind) {
+    const mark = document.createElement("span");
+    mark.className = "hand-review-verdict-mark";
+    mark.textContent = `${this.handReviewVerdictIcon(iconKind)} ${label}`;
+    return mark;
+  },
+  escapeHtml(value) {
+    return String(value);
+  },
+  hideHandReview() {
+    paints.push("hide");
   },
 };
 
@@ -268,16 +286,18 @@ vm.runInNewContext(
     grab("handReviewLandableIndexes"),
     grab("paintHandReviewStep"),
     grab("continueHandReview"),
+    grab("handReviewVerdictIcon"),
+    grab("handReviewVerdictMarkEl"),
     grab("paintHandReviewVerdict"),
-    grab("textActionLink"),
     grab("submitHandReviewRetryAction"),
   ].join("\n") +
     `\nthis.isHandReviewLandableStep = isHandReviewLandableStep;` +
     `\nthis.handReviewLandableIndexes = handReviewLandableIndexes;` +
     `\nthis.paintHandReviewStep = paintHandReviewStep;` +
     `\nthis.continueHandReview = continueHandReview;` +
+    `\nthis.handReviewVerdictIcon = handReviewVerdictIcon;` +
+    `\nthis.handReviewVerdictMarkEl = handReviewVerdictMarkEl;` +
     `\nthis.paintHandReviewVerdict = paintHandReviewVerdict;` +
-    `\nthis.textActionLink = textActionLink;` +
     `\nthis.submitHandReviewRetryAction = submitHandReviewRetryAction;`,
   context,
 );
@@ -291,12 +311,12 @@ const retryPayload =
 context.submitHandReviewRetryAction(retryPayload);
 assert.equal(context.handReviewRetryItem, null, "retry clears after grade");
 const cont = document.querySelector("#handReviewRetryBar .hand-review-continue");
-assert.ok(cont, "Continue review link present after answer");
-assert.match(context.handReviewVerdict.textContent, /Your retry: Correct/);
+assert.ok(cont, "Continue primary present after answer");
+assert.match(context.handReviewVerdict.textContent, /Correct/);
 assert.doesNotMatch(
   context.handReviewVerdict.textContent,
-  /^✓/,
-  "retry label must not use a bare ✓ Correct that fights the header mistake count",
+  /Your retry:/,
+  "retry label stays short — no 'Your retry:' prefix fighting the header",
 );
 
 // Same-index paint without force is a no-op (the old Continue bug).

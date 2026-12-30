@@ -501,18 +501,21 @@ export function buildHandReplay(recording: HandRecording): HandReplay {
   };
 }
 
-/** Header summary: original decision counts (lowercase badges — not the retry). */
+/**
+ * Header summary — short and scannable (Krug: cut needless words).
+ * Lead with mistakes when any exist; otherwise a plain “Solid hand”.
+ */
 export function formatReviewSummary(
   decisions: number,
-  best: number,
-  fine: number,
+  _best: number,
+  _fine: number,
   mistake: number,
 ): string {
-  const parts = [`${decisions} decision${decisions === 1 ? "" : "s"}`];
-  if (best) parts.push(`${best} best`);
-  if (fine) parts.push(`${fine} fine`);
-  if (mistake) parts.push(`${mistake} mistake${mistake === 1 ? "" : "s"}`);
-  return parts.join(" · ");
+  if (mistake > 0) {
+    return `${mistake} mistake${mistake === 1 ? "" : "s"}`;
+  }
+  if (decisions <= 0) return "";
+  return "Solid hand";
 }
 
 /** Grade a retry attempt against the original review item. */
@@ -535,7 +538,7 @@ export function gradeRetry(
 
 /** Non-spoiling nudge on a Mistake before Show answer / retry. */
 export function formatMistakeNudge(): string {
-  return "There was a better play here.";
+  return "Try a different play.";
 }
 
 export function formatDecisionHeadline(item: HandReviewItem): string {

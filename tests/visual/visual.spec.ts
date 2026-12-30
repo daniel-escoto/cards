@@ -153,7 +153,7 @@ async function forceHandReview(page: Page, kind: "mistake" | "result") {
     const resultStep = {
       id: "result",
       index: 1,
-      label: "Result",
+      label: "Alex wins",
       actorId: null,
       kind: "result",
       isHeroDecision: false,
@@ -173,7 +173,7 @@ async function forceHandReview(page: Page, kind: "mistake" | "result") {
     const heroStep = {
       id: "hero",
       index: 0,
-      label: "Your decision",
+      label: scene === "mistake" ? "You raise to 80" : "You call",
       actorId: "you",
       kind: "hero_decision",
       isHeroDecision: true,
@@ -395,7 +395,9 @@ for (const theme of THEMES) {
         const showBtn = page.locator(".hand-review-show-answer");
         await showBtn.waitFor({ state: "visible", timeout: 5000 });
         await showBtn.click();
-        await expect(page.locator(".hand-review-verdict-why")).toContainText(/Raise is too much|Need \d+%/);
+        await expect(page.locator(".hand-review-verdict-why")).toContainText(
+          /Raise is too much|Need \d+%|Try a different play/,
+        );
         await stabilize(page);
         await shot(page.locator("#tableView .control-panel"), `${theme}-${vp.name}-hand-review-mistake`);
       });

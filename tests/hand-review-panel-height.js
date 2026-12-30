@@ -50,19 +50,16 @@ assert.match(
 );
 assert.match(
   css,
-  /\.hand-review-retry-bar > \.hand-review-try-again,\s*\n\.hand-review-retry-bar > \.hand-review-show-answer\s*\{[^}]*flex:\s*1 1 0/s,
+  /\.hand-review-retry-bar > \.hand-review-try-again,\s*\n\.hand-review-retry-bar > \.hand-review-show-answer,\s*\n\.hand-review-retry-bar > \.hand-review-advance\s*\{[^}]*flex:\s*1 1 0/s,
 );
 assert.match(css, /\.hand-row \.hand-review-close\.icon-btn/);
 assert.match(html, /hand-row[\s\S]*id="handReviewCloseBtn"/);
 assert.doesNotMatch(html, /hand-review-chrome-head[\s\S]{0,200}handReviewCloseBtn/);
 assert.match(tableSrc, /!handReviewActive && reserved/);
 assert.match(tableSrc, /preHandLobby/);
-assert.match(tableSrc, /textActionLink\("Continue review"/);
-assert.match(css, /hand-review-continue\.text-action-link:focus-visible/);
-assert.match(
-  css,
-  /hand-review-continue\.text-action-link:focus\s*\{[^}]*outline:\s*none/s,
-);
+assert.match(tableSrc, /hand-review-advance/);
+assert.match(tableSrc, /classList\.add\("hand-review-continue"\)/);
+assert.match(css, /\.hand-review-retry-bar > \.hand-review-advance/);
 assert.match(
   css,
   /body\.hand-review-open \.hand-review-retry-bar\.is-idle\s*\{[^}]*display:\s*none/s,
@@ -310,7 +307,7 @@ async function main() {
           const heroStep = {
             id: "hero",
             index: 0,
-            label: "Your decision",
+            label: "You raise to 80",
             actorId: "you",
             kind: "hero_decision",
             isHeroDecision: true,
@@ -379,8 +376,11 @@ async function main() {
                 }
                 const r = el.getBoundingClientRect();
                 if (r.width <= 0 || r.height <= 0) continue;
+                // Step label intentionally nowrap+ellipsis — overflow there is not a layout bug.
+                const allowEllipsis = Boolean(el.closest(".hand-review-step-label"));
                 const clipped =
-                  el.scrollWidth > el.clientWidth + 1 || el.scrollHeight > el.clientHeight + 1;
+                  !allowEllipsis &&
+                  (el.scrollWidth > el.clientWidth + 1 || el.scrollHeight > el.clientHeight + 1);
                 textNodes.push({
                   text: String(node.textContent).trim().slice(0, 48),
                   clipped,
