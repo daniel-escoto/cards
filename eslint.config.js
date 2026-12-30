@@ -41,6 +41,8 @@ const appClassicGlobals = {
   blindChipMarkup: "writable",
   botStyleTagMarkup: "writable",
   renderBustPanel: "writable",
+  renderMoneyBuyInCta: "writable",
+  shouldOfferMoneyBuyIn: "writable",
   blindFields: "writable",
   blindForm: "writable",
   blindPanel: "writable",

@@ -1,12 +1,21 @@
 /**
  * Undealt board slot after a fold-win: a face-down card the viewer can tap to reveal
  * the rest of the board. Pure placeholder; carries no card data.
+ * The first slot shows the same `<kbd>` shortcut badge as Ready/Chart (desktop only).
  */
 function rabbitFaceDownTemplate(withHint: boolean) {
   const shortcut = keybindLabel(keybinds.showBoard);
   const label = `Show the rest of the board${shortcut ? ` (${shortcut})` : ""}`;
+  let shortcutHint = "";
+  if (withHint && shortcut) {
+    const badge =
+      typeof HoldemUI !== "undefined" && HoldemUI.keyBadgeHtml
+        ? HoldemUI.keyBadgeHtml(shortcut)
+        : `<kbd aria-hidden="true">${escapeHtml(shortcut)}</kbd>`;
+    shortcutHint = `<span class="rabbit-shortcut" aria-hidden="true">${badge}</span>`;
+  }
   // role="button" (not <button>) so deck themes keep styling the card back on hover.
-  return `<div role="button" tabindex="0" class="card back rabbit-facedown${withHint ? " rabbit-hint" : ""}" data-rabbit-reveal aria-label="${escapeHtml(label)}" title="${escapeHtml(label)}"><span></span><span></span></div>`;
+  return `<div role="button" tabindex="0" class="card back rabbit-facedown${withHint ? " rabbit-hint" : ""}" data-rabbit-reveal aria-label="${escapeHtml(label)}" title="${escapeHtml(label)}"><span></span><span></span>${shortcutHint}</div>`;
 }
 
 function render() {
@@ -1626,7 +1635,7 @@ function renderMoneyBuyInCta(room: ClientRoom) {
       : formatMoney(buyInCents);
   const label = `Buy in · ${amount}`;
   const button = document.createElement("button");
-  setButtonLabel(button, label);
+  setButtonLabel(button, label, keybindLabel(keybinds.rebuy));
   const allowed = shouldOfferMoneyBuyIn(room, activeHero());
   button.disabled = !allowed;
   button.setAttribute("aria-disabled", allowed ? "false" : "true");
@@ -1656,8 +1665,15 @@ function renderBustPanel(room: ClientRoom) {
   }
   turnInfo.classList.add("bust-message");
   const startingStack = typeof HoldemEngine?.STARTING_STACK === "number" ? HoldemEngine.STARTING_STACK : 1000;
-  addButton(`Rebuy ${formatAmount(startingStack, startingStack)}`, "game:rebuy");
-  if (room.canRestartGame) addButton("Restart", "game:restart", "secondary");
+  addButton(
+    `Rebuy ${formatAmount(startingStack, startingStack)}`,
+    "game:rebuy",
+    "",
+    keybindLabel(keybinds.rebuy),
+  );
+  if (room.canRestartGame) {
+    addButton("Restart", "game:restart", "secondary", keybindLabel(keybinds.restart));
+  }
 }
 
 /**

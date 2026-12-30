@@ -1088,6 +1088,11 @@ declare global {
   function syncLowTimeWarningEffects(now?: number): void;
   function syncTurnCountdown(): void;
   function botStyleTagMarkup(player: ClientPlayer): string;
+  function shouldOfferMoneyBuyIn(
+    room: ClientRoom,
+    hero: ClientPlayer | null | undefined,
+  ): boolean;
+  function renderMoneyBuyInCta(room: ClientRoom): void;
   function renderBustPanel(room: ClientRoom): void;
   function dealerChipMarkup(player: ClientPlayer): string;
   function blindChipMarkup(player: ClientPlayer): string;

@@ -2208,6 +2208,17 @@ button.menu-player-row:not(:disabled):hover {
   content: none;
 }
 
+/* Same <kbd> badge as Ready / Chart, parked under the first face-down slot. */
+.card.rabbit-hint .rabbit-shortcut {
+  position: absolute;
+  left: 0;
+  top: calc(100% + var(--space-4));
+  display: inline-flex;
+  align-items: center;
+  pointer-events: none;
+  z-index: 2;
+}
+
 .card.rabbit-first::after {
   content: "would have been";
   position: absolute;
@@ -3126,7 +3137,8 @@ button.has-shortcut > kbd,
 }
 @media (max-width: 779px) {
   .game-buttons button.has-shortcut kbd,
-  .raise-action kbd {
+  .raise-action kbd,
+  .card.rabbit-hint .rabbit-shortcut {
     display: none;
   }
 }

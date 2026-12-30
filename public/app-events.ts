@@ -576,6 +576,34 @@ document.addEventListener("keydown", (event) => {
     if (!event.repeat) revealRabbitBoard();
     return;
   }
+  if (matchesKeybind(event, "rebuy")) {
+    if (state.canRebuy) {
+      event.preventDefault();
+      if (!event.repeat) emitWithAck("game:rebuy", {});
+      return;
+    }
+    const hero = typeof activeHero === "function" ? activeHero() : null;
+    if (
+      typeof shouldOfferMoneyBuyIn === "function" &&
+      shouldOfferMoneyBuyIn(state, hero)
+    ) {
+      event.preventDefault();
+      if (!event.repeat) {
+        const buyInCents = Math.max(0, Math.round(Number(state.buyInCents) || 0));
+        emitWithAck("money:cashIn", { amountCents: buyInCents });
+      }
+      return;
+    }
+  }
+  if (
+    matchesKeybind(event, "restart") &&
+    state.canRestartGame &&
+    state.phase !== "lobby"
+  ) {
+    event.preventDefault();
+    if (!event.repeat) emitWithAck("game:restart", {});
+    return;
+  }
   // Off-turn: Fold key arms/disarms Check/Fold (same badge as the Fold button).
   if (
     !state.isYourTurn &&
