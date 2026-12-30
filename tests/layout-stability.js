@@ -13,7 +13,8 @@ const tableSrc = fs.readFileSync(path.join(__dirname, "../public/app-table.ts"),
 // Hand Review: dots on their own row; label below (not a sibling that can shove them).
 assert.match(css, /\.hand-review-timeline-wrap\s*\{[^}]*grid-template-rows:\s*auto auto/s);
 assert.match(css, /\.hand-review-step-label\s*\{[^}]*font-variant-numeric:\s*tabular-nums/s);
-assert.match(css, /\.hand-review-step-label\s*\{[^}]*text-overflow:\s*ellipsis/s);
+assert.match(css, /\.hand-review-step-label\s*\{[^}]*line-clamp:\s*2/s);
+assert.match(css, /\.hand-review-step-label\s*\{[^}]*min-height:\s*calc\(var\(--font-size-11\) \* 1\.2 \* 2\)/s);
 
 // Active ring via box-shadow with matching transparent idle footprint (no layout size change).
 assert.match(
@@ -25,7 +26,14 @@ assert.match(css, /\.hand-review-dot:focus-visible/);
 
 // Verdict keeps a reserved slot; idle retry bar collapses (slack + bottom-pinned nav).
 assert.match(css, /\.hand-review-verdict\s*\{[^}]*min-height:/s);
-assert.match(css, /\.hand-review-retry-bar:not\(\.hidden\):not\(\.is-idle\):has\(>\s*\.hand-review-try-again\)\s*\{[^}]*min-height:\s*var\(--cp-action-btn-h\)/s);
+assert.match(
+  css,
+  /\.hand-review-retry-bar:not\(\.hidden\):not\(\.is-idle\):has\(>\s*\.hand-review-try-again\)[\s\S]*?min-height:\s*var\(--cp-action-btn-h\)/s,
+);
+assert.match(
+  css,
+  /\.hand-review-retry-bar:not\(\.hidden\):not\(\.is-idle\):has\(>\s*\.hand-review-advance\)[\s\S]*?min-height:\s*var\(--cp-action-btn-h\)/s,
+);
 assert.match(css, /body\.hand-review-open \.hand-review-verdict\.is-idle/);
 assert.match(css, /body\.hand-review-open \.hand-review-retry-bar\.is-idle\s*\{[^}]*display:\s*none/s);
 
@@ -55,7 +63,7 @@ assert.match(css, /\.control-panel\.is-result > \.game-buttons > button[\s\S]*?f
 
 // Spoiler Mistake path keeps Try again / Show answer without leaking the answer up front.
 assert.match(tableSrc, /kind: "spoiler"/);
-assert.match(tableSrc, /There was a better play here|formatMistakeNudge/);
+assert.match(tableSrc, /There was a better play here\.|formatMistakeNudge/);
 
 // Timeline: hero-decision + result dots only (long hands must not overflow).
 assert.match(tableSrc, /handReviewLandableIndexes|is-result/);

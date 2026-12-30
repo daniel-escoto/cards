@@ -169,7 +169,8 @@ assert.doesNotMatch(bootSrc, /function seatShownHandMarkup|seat-shown-hand/);
     ],
   });
   assert.equal(replay.items.length, 1, "only hero decisions are graded");
-  assert.match(replay.summary, /^1 decision/);
+  // Short summary — never counts bot/street frames as decisions.
+  assert.match(replay.summary, /^(Solid hand|1 mistake|\d+ mistakes)$/);
   assert.doesNotMatch(replay.summary, /3 decision/);
 }
 

@@ -352,7 +352,13 @@ function table(overrides = {}) {
   assert.equal(retryBad.correct, false);
   assert.match(retryBad.line, /Your retry: Still off/);
 
-  assert.equal(HandReview.formatMistakeNudge(), "There was a better play here.");
+  const nudge = HandReview.formatMistakeNudge();
+  assert.equal(nudge, "There was a better play here.");
+  assert.doesNotMatch(
+    nudge,
+    /\b(raise|call|fold|bet|check|need)\b/i,
+    "Mistake nudge must not name the best move or pot-odds why",
+  );
 }
 
 {
@@ -377,13 +383,13 @@ function table(overrides = {}) {
   assert.match(css, /\.hand-review-verdict[\s\S]*?min-height/);
   assert.match(
     css,
-    /\.hand-review-retry-bar:not\(\.hidden\):not\(\.is-idle\):has\(>\s*\.hand-review-try-again\)[\s\S]*?min-height:\s*44px/,
+    /\.hand-review-retry-bar:not\(\.hidden\):not\(\.is-idle\):has\(>\s*\.hand-review-try-again\)[\s\S]*?min-height:\s*var\(--cp-action-btn-h\)/,
   );
   assert.match(css, /\.hand-review-dot:focus-visible/);
   assert.match(css, /\.hand-review-show-answer/);
   assert.match(css, /\.hand-review-timeline-wrap\s*\{[^}]*grid-template-rows:\s*auto auto/s);
   assert.match(css, /\.hand-row \.hand-review-close\.icon-btn/);
-  assert.match(css, /hand-review-continue\.text-action-link/);
+  assert.match(css, /\.hand-review-retry-bar > \.hand-review-advance/);
   assert.doesNotMatch(css, /position:\s*fixed[\s\S]{0,80}\.hand-review-chrome|\.hand-review-chrome[\s\S]{0,120}position:\s*fixed/);
   assert.doesNotMatch(
     css,
@@ -400,8 +406,23 @@ function table(overrides = {}) {
   assert.match(tableSrc, /Show answer/);
   assert.match(tableSrc, /hand-review-continue/);
   assert.match(tableSrc, /function continueHandReview/);
-  assert.match(tableSrc, /Your retry: Correct/);
+  assert.match(tableSrc, /hand-review-advance/);
+  assert.match(tableSrc, /kind: "correct"/);
   assert.match(tableSrc, /is-spoiler|kind: "spoiler"/);
+  // Spoiler paint: nudge only — never handReviewWhy / item.reason (leaks the answer).
+  {
+    const spoilerPaint = tableSrc.match(
+      /if \(opts\.kind === "spoiler" && opts\.item\) \{[\s\S]*?return;\n {2}\}/,
+    );
+    assert.ok(spoilerPaint, "spoiler paint branch present");
+    assert.match(spoilerPaint[0], /handReviewMistakeNudge\(\)/);
+    assert.doesNotMatch(
+      spoilerPaint[0],
+      /handReviewWhy\(|opts\.item\.reason|formatVerdictWhy/,
+      "Mistake spoiler must not paint the graded reason / best move",
+    );
+  }
+  assert.match(tableSrc, /You \$\{taken === "bet" \? "bet" : "raise"\} \$\{raiseTo\}/);
   assert.match(tableSrc, /showHandButtonAvailable/);
   assert.match(tableSrc, /isHeroVsBotsOnly/);
   assert.match(tableSrc, /handReviewLandableIndexes/);

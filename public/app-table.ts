@@ -475,9 +475,10 @@ function captureHandReviewDecision(payload: Record<string, unknown>) {
     if (suggestion && typeof suggestion.equity === "number") equity = suggestion.equity;
   }
   const id = `${recording.handNumber}-hero-${recording.steps.length + 1}`;
+  // Keep step labels short for 375 ("You raise 80", not "You raise to 80").
   const label =
     taken === "raise" || taken === "bet"
-      ? `You ${taken === "bet" ? "bet" : "raise to"} ${raiseTo}`
+      ? `You ${taken === "bet" ? "bet" : "raise"} ${raiseTo}`
       : `You ${taken}`;
   recording.steps.push({
     id,
@@ -827,6 +828,28 @@ function handReviewMistakeNudge(): string {
   return "There was a better play here.";
 }
 
+function handReviewVerdictIcon(kind: "best" | "mistake" | "neutral"): string {
+  if (typeof HoldemUI !== "undefined" && HoldemUI.verdictIconSvg) {
+    return HoldemUI.verdictIconSvg(kind);
+  }
+  if (kind === "best") return "✓\uFE0E";
+  if (kind === "mistake") return "✗\uFE0E";
+  return "~";
+}
+
+/** Verdict mark with shared SVG (or text fallback) — hierarchy lives on this row. */
+function handReviewVerdictMarkEl(label: string, iconKind: "best" | "mistake" | "neutral"): HTMLElement {
+  const mark = document.createElement("span");
+  mark.className = "hand-review-verdict-mark";
+  const iconHtml = handReviewVerdictIcon(iconKind);
+  if (iconHtml.includes("<svg")) {
+    mark.innerHTML = `${iconHtml}<span class="hand-review-verdict-label">${escapeHtml(label)}</span>`;
+  } else {
+    mark.textContent = `${iconHtml} ${label}`;
+  }
+  return mark;
+}
+
 /**
  * Always keeps the verdict slot visible (fixed height). Never toggles display:none —
  * bot steps and idle states use muted/empty content so stepping doesn't jump.
@@ -858,9 +881,7 @@ function paintHandReviewVerdict(opts: {
     return;
   }
   if (opts.kind === "spoiler" && opts.item) {
-    const mark = document.createElement("span");
-    mark.className = "hand-review-verdict-mark";
-    mark.textContent = "✗\uFE0E Mistake";
+    const mark = handReviewVerdictMarkEl("Mistake", "mistake");
     const detail = document.createElement("span");
     detail.className = "hand-review-verdict-why";
     detail.textContent = handReviewMistakeNudge();
@@ -870,10 +891,10 @@ function paintHandReviewVerdict(opts: {
   }
   // Retry feedback is labeled separately from the header's original-mistake count.
   if ((opts.kind === "correct" || opts.kind === "retry-wrong") && opts.item) {
-    const mark = document.createElement("span");
-    mark.className = "hand-review-verdict-mark";
-    mark.textContent =
-      opts.kind === "correct" ? "Your retry: Correct" : "Your retry: Still off";
+    const mark = handReviewVerdictMarkEl(
+      opts.kind === "correct" ? "Correct" : "Still off",
+      opts.kind === "correct" ? "best" : "mistake",
+    );
     const detail = document.createElement("span");
     detail.className = "hand-review-verdict-why";
     detail.textContent = handReviewWhy(opts.item);
@@ -882,9 +903,9 @@ function paintHandReviewVerdict(opts: {
     return;
   }
   if (opts.item) {
-    const mark = document.createElement("span");
-    mark.className = "hand-review-verdict-mark";
-    mark.textContent = handReviewBadge(opts.item);
+    const iconKind =
+      opts.item.verdict === "mistake" ? "mistake" : opts.item.verdict === "best" ? "best" : "neutral";
+    const mark = handReviewVerdictMarkEl(opts.item.badge || "Fine", iconKind);
     const detail = document.createElement("span");
     detail.className = "hand-review-verdict-why";
     detail.textContent = handReviewWhy(opts.item);
@@ -901,6 +922,31 @@ function setHandReviewRetryIdle() {
   handReviewRetryBar.replaceChildren();
   handReviewRetryBar.classList.add("is-idle");
   handReviewRetryBar.classList.remove("hidden");
+}
+
+/**
+ * One obvious primary action on Best / Fine / Result: Next (or Done on the last step).
+ * Mistake steps keep Try again + Show answer instead.
+ */
+function renderHandReviewAdvanceActions() {
+  if (!handReviewRetryBar) return;
+  const landable = handReviewLandableIndexes();
+  const pos = landable.indexOf(handReviewStepIndex);
+  const atEnd = landable.length === 0 || pos < 0 || pos >= landable.length - 1;
+  const btn = document.createElement("button");
+  btn.type = "button";
+  btn.className = "hand-review-advance has-shortcut";
+  if (atEnd) {
+    btn.innerHTML = `<span>Done</span>`;
+    btn.setAttribute("aria-label", "Done — close hand review");
+    btn.addEventListener("click", () => hideHandReview());
+  } else {
+    btn.innerHTML = `<span>Next</span><kbd aria-hidden="true">→</kbd>`;
+    btn.setAttribute("aria-label", "Next step (→)");
+    btn.addEventListener("click", () => handReviewStepBy(1));
+  }
+  handReviewRetryBar.replaceChildren(btn);
+  handReviewRetryBar.classList.remove("is-idle", "hidden");
 }
 
 function renderMistakeRetryActions(item: HandReviewItemLocal, beforeTable: ReplayTableStateLocal) {
@@ -941,11 +987,18 @@ function formatHandReviewStepLabel(step: HandReplayLocal["steps"][number]): stri
           ? "Turn"
           : streetRaw === "river"
             ? "River"
-            : streetRaw
-              ? streetRaw.charAt(0).toUpperCase() + streetRaw.slice(1)
-              : "";
-  const raw = String(step.label || "").trim();
-  if (!raw) return street || "Step";
+            : streetRaw === "complete" || streetRaw === "showdown"
+              ? ""
+              : streetRaw
+                ? streetRaw.charAt(0).toUpperCase() + streetRaw.slice(1)
+                : "";
+  let raw = String(step.label || "").trim();
+  // Compact raise copy so 375 can show the full step line.
+  raw = raw.replace(/\braise to\b/gi, "raise");
+  if (step.kind === "result" || (!step.isHeroDecision && !step.decision)) {
+    return raw || "Hand over";
+  }
+  if (!raw) return street || "Your move";
   // Already "River · You check" style.
   if (street && raw.toLowerCase().startsWith(street.toLowerCase())) return raw;
   if (step.kind === "street" || /^(preflop|flop|turn|river)$/i.test(raw)) {
@@ -954,15 +1007,27 @@ function formatHandReviewStepLabel(step: HandReplayLocal["steps"][number]): stri
   return street ? `${street} · ${raw}` : raw;
 }
 
+function formatHandReviewResultContext(step: HandReplayLocal["steps"][number]): string {
+  const winners = step.table?.winners || [];
+  const top = winners[0];
+  if (top) {
+    const name = String(top.name || "").trim() || "Winner";
+    const hand = String(top.hand || "").trim();
+    if (hand) return `${name} wins · ${hand}`;
+    return `${name} wins`;
+  }
+  const raw = String(step.label || "").trim();
+  return raw || "Hand over";
+}
+
 function renderHandReviewChrome(step: HandReplayLocal["steps"][number]) {
   if (handReviewStepLabel) {
     const landable = handReviewLandableIndexes();
     const ordinal = landable.indexOf(handReviewStepIndex);
-    const prefix =
-      ordinal >= 0
-        ? `${ordinal + 1}/${landable.length || 1}`
-        : `${handReviewStepIndex + 1}/${(lastHandReplay?.steps || []).length || 1}`;
-    handReviewStepLabel.textContent = `${prefix} · ${formatHandReviewStepLabel(step)}`;
+    const total = landable.length || 1;
+    const stepNo = ordinal >= 0 ? ordinal + 1 : handReviewStepIndex + 1;
+    // Plain language (not "1/2"): "1 of 2 · Preflop · You fold"
+    handReviewStepLabel.textContent = `${stepNo} of ${total} · ${formatHandReviewStepLabel(step)}`;
   }
 
   if (step.decision) {
@@ -975,16 +1040,17 @@ function renderHandReviewChrome(step: HandReplayLocal["steps"][number]) {
       if (step.decision.verdict === "mistake") {
         renderMistakeRetryActions(step.decision, step.table);
       } else {
-        setHandReviewRetryIdle();
+        // Best / Fine: one obvious Next (or Done on the last landable).
+        renderHandReviewAdvanceActions();
       }
     }
   } else {
-    // Result (and any non-decision landable): muted context keeps the slot height stable.
+    // Result: winner line is the verdict; Done is the primary exit.
     paintHandReviewVerdict({
       kind: "context",
-      context: step.label || "Hand result",
+      context: formatHandReviewResultContext(step),
     });
-    setHandReviewRetryIdle();
+    renderHandReviewAdvanceActions();
   }
 
   if (handReviewTimeline && lastHandReplay) {
@@ -1058,13 +1124,24 @@ function submitHandReviewRetryAction(payload: Record<string, unknown>) {
   }
   if (handReviewRetryBar) {
     handReviewRetryBar.replaceChildren();
-    const links = document.createElement("div");
-    links.className = "action-links";
-    const cont = textActionLink("Continue review", () => continueHandReview());
-    cont.classList.add("hand-review-continue");
-    cont.setAttribute("aria-label", "Continue review (Enter)");
-    links.append(cont);
-    handReviewRetryBar.append(links);
+    const landable = handReviewLandableIndexes();
+    const pos = landable.indexOf(handReviewStepIndex);
+    const hasNext = pos >= 0 && pos < landable.length - 1;
+    // Primary: Continue (or Done on the last step). Keep one button max here.
+    const advance = document.createElement("button");
+    advance.type = "button";
+    advance.className = "hand-review-advance has-shortcut";
+    if (hasNext) {
+      advance.innerHTML = `<span>Continue</span><kbd aria-hidden="true">↵</kbd>`;
+      advance.classList.add("hand-review-continue");
+      advance.setAttribute("aria-label", "Continue review (Enter)");
+      advance.addEventListener("click", () => continueHandReview());
+    } else {
+      advance.innerHTML = `<span>Done</span>`;
+      advance.setAttribute("aria-label", "Done — close hand review");
+      advance.addEventListener("click", () => hideHandReview());
+    }
+    handReviewRetryBar.append(advance);
     handReviewRetryBar.classList.remove("is-idle", "hidden");
   }
   turnInfo.textContent = result.correct ? "Correct" : "Keep reviewing";
@@ -1122,9 +1199,10 @@ function startHandReviewRetry(
   render();
 
   // Keep spoiler verdict until they pick — don't leak the answer in the prompt.
+  // "Retry" (not "Your turn") so the player still knows they are in Hand Review.
   paintHandReviewVerdict({
     kind: "prompt",
-    prompt: `Your turn · Pot ${item.pot}${item.toCall > 0 ? ` · Call ${item.toCall}` : ""}`,
+    prompt: `Retry · Pot ${item.pot}${item.toCall > 0 ? ` · Call ${item.toCall}` : ""}`,
   });
   // No bespoke Fold|Call|Raise row in the retry bar — actions live in gameButtons.
   if (handReviewRetryBar) {
