@@ -851,6 +851,7 @@ function syncHostMenuSection() {
   const canRabbitHunt = Boolean(state?.canChangeRabbitHunt) && !isSpectatorView();
   syncBlindPanel(canBlinds);
   restartGameBtn.classList.toggle("hidden", !canRestart);
+  if (canRestart) setButtonLabel(restartGameBtn, "Restart", keybindLabel(keybinds.restart));
   endGameBtn.classList.toggle("hidden", !canEnd);
   hostActionsPanel.classList.toggle("hidden", !canRestart && !canEnd);
   const showHost =

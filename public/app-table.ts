@@ -1635,7 +1635,7 @@ function renderMoneyBuyInCta(room: ClientRoom) {
       : formatMoney(buyInCents);
   const label = `Buy in · ${amount}`;
   const button = document.createElement("button");
-  setButtonLabel(button, label);
+  setButtonLabel(button, label, keybindLabel(keybinds.rebuy));
   const allowed = shouldOfferMoneyBuyIn(room, activeHero());
   button.disabled = !allowed;
   button.setAttribute("aria-disabled", allowed ? "false" : "true");
@@ -1665,8 +1665,15 @@ function renderBustPanel(room: ClientRoom) {
   }
   turnInfo.classList.add("bust-message");
   const startingStack = typeof HoldemEngine?.STARTING_STACK === "number" ? HoldemEngine.STARTING_STACK : 1000;
-  addButton(`Rebuy ${formatAmount(startingStack, startingStack)}`, "game:rebuy");
-  if (room.canRestartGame) addButton("Restart", "game:restart", "secondary");
+  addButton(
+    `Rebuy ${formatAmount(startingStack, startingStack)}`,
+    "game:rebuy",
+    "",
+    keybindLabel(keybinds.rebuy),
+  );
+  if (room.canRestartGame) {
+    addButton("Restart", "game:restart", "secondary", keybindLabel(keybinds.restart));
+  }
 }
 
 /**

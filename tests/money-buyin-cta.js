@@ -12,6 +12,7 @@ assert.match(tableSrc, /function shouldOfferMoneyBuyIn/);
 assert.match(tableSrc, /function renderMoneyBuyInCta/);
 assert.match(tableSrc, /shouldOfferMoneyBuyIn\(room, hero\)/);
 assert.match(tableSrc, /Buy in · \$\{amount\}/);
+assert.match(tableSrc, /setButtonLabel\(button,\s*label,\s*keybindLabel\(keybinds\.rebuy\)\)/);
 assert.match(tableSrc, /emitWithAck\("money:cashIn"/);
 assert.match(
   tableSrc,
