@@ -260,7 +260,7 @@ const context = {
     return item.reason;
   },
   handReviewMistakeNudge() {
-    return "Try a different play.";
+    return "There was a better play here.";
   },
   handReviewVerdictIcon(kind) {
     return kind === "best" ? "✓" : kind === "mistake" ? "✗" : "~";

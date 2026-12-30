@@ -173,7 +173,7 @@ async function forceHandReview(page: Page, kind: "mistake" | "result") {
     const heroStep = {
       id: "hero",
       index: 0,
-      label: scene === "mistake" ? "You raise to 80" : "You call",
+      label: scene === "mistake" ? "You raise 80" : "You call",
       actorId: "you",
       kind: "hero_decision",
       isHeroDecision: true,
@@ -391,13 +391,16 @@ for (const theme of THEMES) {
         await openOfflineTable(page);
         await forceTableState(page, "lobby-waiting");
         await forceHandReview(page, "mistake");
-        // Reveal the why-line (Show answer) while Try again stays — the overflow case.
-        const showBtn = page.locator(".hand-review-show-answer");
-        await showBtn.waitFor({ state: "visible", timeout: 5000 });
-        await showBtn.click();
+        // Spoiler only — do not reveal the best move or why before Show answer / retry.
+        await page.locator(".hand-review-try-again").waitFor({ state: "visible", timeout: 5000 });
+        await expect(page.locator(".hand-review-verdict")).toContainText(/Mistake/);
         await expect(page.locator(".hand-review-verdict-why")).toContainText(
-          /Raise is too much|Need \d+%|Try a different play/,
+          /There was a better play here/,
         );
+        await expect(page.locator(".hand-review-verdict")).not.toContainText(
+          /Raise is too much|Need \d+%|fine call|Suited connector/i,
+        );
+        await expect(page.locator("#handReviewStepLabel")).toContainText(/You raise 80/);
         await stabilize(page);
         await shot(page.locator("#tableView .control-panel"), `${theme}-${vp.name}-hand-review-mistake`);
       });

@@ -536,9 +536,9 @@ export function gradeRetry(
   };
 }
 
-/** Non-spoiling nudge on a Mistake before Show answer / retry. */
+/** Non-spoiling nudge on a Mistake before Show answer / retry. Never names the best move. */
 export function formatMistakeNudge(): string {
-  return "Try a different play.";
+  return "There was a better play here.";
 }
 
 export function formatDecisionHeadline(item: HandReviewItem): string {

@@ -307,7 +307,7 @@ async function main() {
           const heroStep = {
             id: "hero",
             index: 0,
-            label: "You raise to 80",
+            label: "You raise 80",
             actorId: "you",
             kind: "hero_decision",
             isHeroDecision: true,
@@ -376,8 +376,10 @@ async function main() {
                 }
                 const r = el.getBoundingClientRect();
                 if (r.width <= 0 || r.height <= 0) continue;
-                // Step label intentionally nowrap+ellipsis — overflow there is not a layout bug.
-                const allowEllipsis = Boolean(el.closest(".hand-review-step-label"));
+                // Step label / verdict why intentionally clamp+ellipsis — overflow is not a layout bug.
+                const allowEllipsis = Boolean(
+                  el.closest(".hand-review-step-label, .hand-review-verdict-why"),
+                );
                 const clipped =
                   !allowEllipsis &&
                   (el.scrollWidth > el.clientWidth + 1 || el.scrollHeight > el.clientHeight + 1);

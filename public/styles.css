@@ -4236,8 +4236,14 @@ body.hand-review-open .hand-review-verdict.is-idle {
   line-height: 1.2;
   text-align: center;
   font-variant-numeric: tabular-nums;
-  white-space: nowrap;
+  /* Up to 2 lines — reserve height so wrap never shifts nav/dots. */
+  white-space: normal;
   overflow: hidden;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  min-height: calc(var(--font-size-11) * 1.2 * 2);
   text-overflow: ellipsis;
 }
 /* Retry/continue/advance row: sits directly above nav. Same even split + gap as Fold/Call /

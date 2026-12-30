@@ -466,9 +466,10 @@ function captureHandReviewDecision(payload: Record<string, unknown>) {
     if (suggestion && typeof suggestion.equity === "number") equity = suggestion.equity;
   }
   const id = `${recording.handNumber}-hero-${recording.steps.length + 1}`;
+  // Keep step labels short for 375 ("You raise 80", not "You raise to 80").
   const label =
     taken === "raise" || taken === "bet"
-      ? `You ${taken === "bet" ? "bet" : "raise to"} ${raiseTo}`
+      ? `You ${taken === "bet" ? "bet" : "raise"} ${raiseTo}`
       : `You ${taken}`;
   recording.steps.push({
     id,
@@ -815,7 +816,7 @@ function handReviewMistakeNudge(): string {
   if (typeof HandReview !== "undefined" && HandReview.formatMistakeNudge) {
     return HandReview.formatMistakeNudge();
   }
-  return "Try a different play.";
+  return "There was a better play here.";
 }
 
 function handReviewVerdictIcon(kind: "best" | "mistake" | "neutral"): string {
@@ -982,7 +983,9 @@ function formatHandReviewStepLabel(step: HandReplayLocal["steps"][number]): stri
               : streetRaw
                 ? streetRaw.charAt(0).toUpperCase() + streetRaw.slice(1)
                 : "";
-  const raw = String(step.label || "").trim();
+  let raw = String(step.label || "").trim();
+  // Compact raise copy so 375 can show the full step line.
+  raw = raw.replace(/\braise to\b/gi, "raise");
   if (step.kind === "result" || (!step.isHeroDecision && !step.decision)) {
     return raw || "Hand over";
   }
