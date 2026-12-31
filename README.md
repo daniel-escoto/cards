@@ -70,9 +70,9 @@ Do not commit screenshot binaries into the repo. Attach before/after images in t
 
 [holdem.nyc](https://holdem.nyc) is served from Railway's native GitHub integration: `main` deploys to the `cards` project, `production` environment, `holdem` service. Keep **Wait for CI** enabled in the service's Source settings so deployments wait for the GitHub checks to pass.
 
-The `.github/workflows/ci.yml` workflow runs the full test suite and a multiplayer smoke test on Node 24 for pushes and pull requests. It does not deploy directly and requires no Railway API token. The former CLI deployment workflow was removed because it duplicated native deployments and failed on an invalid token.
+The `.github/workflows/ci.yml` workflow runs on Node 24 for pushes and pull requests. Jobs run in parallel: `lint` (typecheck + eslint/stylelint), sharded `unit` (`tests/run-all.js`), `smoke`, and sharded Playwright `visual`. A final `ci` job requires all of them and is the single status to require (branch protection / Railway **Wait for CI**). It does not deploy directly and requires no Railway API token. The former CLI deployment workflow was removed because it duplicated native deployments and failed on an invalid token.
 
-Check deployment status in Railway; a green GitHub test run confirms tests passed, not that the deployment has finished. To redeploy, use the service's deployment controls in Railway.
+Check deployment status in Railway; a green GitHub `ci` check confirms tests passed, not that the deployment has finished. To redeploy, use the service's deployment controls in Railway.
 
 ## Persistent games
 

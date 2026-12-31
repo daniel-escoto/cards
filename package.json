@@ -13,6 +13,7 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "test": "npm run build && node tests/run-all.js",
+    "test:unit": "node tests/run-all.js",
     "test:visual": "npx playwright test --config=playwright.config.ts",
     "test:visual:update": "npx playwright test --config=playwright.config.ts --update-snapshots",
     "test:design": "node tests/design-system.js",
