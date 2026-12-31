@@ -61,7 +61,7 @@ for (const vp of VIEWPORTS) {
   test.describe(`bust panel ${vp.name}`, () => {
     test.use({ viewport: { width: vp.width, height: vp.height } });
 
-    test("centers one block in the in-hand footprint", async ({ page }) => {
+    test("keeps the in-hand footprint with left-aligned prompt and actions", async ({ page }) => {
       await openOfflineTable(page);
       const panel = page.locator("#tableView .control-panel");
       await forceTableState(page, "in-hand-on-turn");
@@ -70,28 +70,36 @@ for (const vp of VIEWPORTS) {
       for (const scene of ["busted", "money-buy-in"] as const) {
         await forceTableState(page, scene);
         await expect(panel).toHaveClass(/is-busted/);
-        await expect(page.locator("#community .card")).toHaveCount(0);
-        await expect(page.locator("#gameButtons > button")).toHaveCount(1);
+        await expect(panel).toHaveClass(/is-busted-idle/);
+        // Face-down board slots stay on the table between hands.
+        await expect(page.locator("#community .card")).toHaveCount(5);
+        await expect(page.locator("#community .card.back")).toHaveCount(5);
+        // No pot chip when nothing is in play.
+        await expect(page.locator("#tableView .hand-row .pot-chip")).toBeHidden();
+        // Title lives in the prompt track; actions are real buttons in one row.
+        await expect(page.locator("#tableView #turnInfo .bust-title")).toBeVisible();
+        const buttons = page.locator("#tableView #gameButtons > button");
+        await expect(buttons).toHaveCount(scene === "busted" ? 2 : 1);
 
         const box = (await panel.boundingBox())!;
         expect(Math.abs(box.height - inHand.height)).toBeLessThanOrEqual(2);
-        const title = (await page.locator(".bust-title").boundingBox())!;
-        const last = (await page.locator("#gameButtons > :last-child").boundingBox())!;
-        const above = title.y - box.y;
-        const below = box.y + box.height - (last.y + last.height);
-        expect(above).toBeGreaterThan(16);
-        expect(Math.abs(above - below)).toBeLessThanOrEqual(2);
+        const title = (await page.locator("#tableView #turnInfo .bust-title").boundingBox())!;
+        // Title sits near the top of the panel — no empty hole-card band above it.
+        expect(title.y - box.y).toBeLessThanOrEqual(24);
+        // Left-aligned like the rest of the game's panel text (not centered).
+        expect(title.x - box.x).toBeLessThanOrEqual(24);
       }
 
-      // Leftovers from the hand that busted the hero stay out of the block.
+      // Leftover winner line stays out of the busted panel; rabbit slots work.
       await forceTableState(page, "busted");
       await patchState(page, {
         community: ["Qs", "Js", "2s"].map(card),
         winners: [{ playerId: "bot1", name: "CPU 1", hand: "Everyone folded", amount: 200 }],
         canRabbitHunt: true,
       });
-      await expect(page.locator("#community .card")).toHaveCount(3);
-      await expect(page.locator("#community .card.back")).toHaveCount(0);
+      await expect(page.locator("#community .card")).toHaveCount(5);
+      await expect(page.locator("#community .card.back")).toHaveCount(2);
+      await expect(page.locator("#community [data-rabbit-reveal]")).toHaveCount(2);
       await expect(page.locator("#winnerList")).toBeHidden();
 
       // Every other state keeps its board slots and layout.
@@ -105,23 +113,27 @@ for (const vp of VIEWPORTS) {
 
       // Money buy-in while another hand runs: same panel, live board untouched.
       await forceTableState(page, "money-buy-in");
-      await patchState(page, { phase: "preflop", turn: "sam" });
+      await patchState(page, { phase: "preflop", turn: "sam", pot: 60 });
       await expect(panel).toHaveClass(/is-busted/);
+      await expect(panel).not.toHaveClass(/is-busted-idle/);
       await expect(page.locator("#community .card")).toHaveCount(5);
+      await expect(page.locator("#tableView .hand-row .pot-chip")).toBeVisible();
     });
 
     test("Rebuy and Restart work by click and by shortcut", async ({ page }) => {
       await openBustedPractice(page);
       const panel = page.locator("#tableView .control-panel");
-      const rebuy = page.locator("#gameButtons > button");
-      const restart = page.locator("#gameButtons > .action-links > button.text-action-link");
+      const rebuy = page.locator("#tableView #gameButtons > button").nth(0);
+      const restart = page.locator("#tableView #gameButtons > button").nth(1);
       const phase = () => page.evaluate(() => (window as unknown as AnyRecord).state.phase);
 
-      await expect(page.locator(".bust-title")).toHaveText("You’re out");
-      await expect(page.locator(".bust-detail")).toContainText("leads with 2000");
+      await expect(page.locator("#tableView #turnInfo .bust-title")).toHaveText("You’re out");
+      await expect(page.locator("#tableView #turnInfo .bust-detail")).toContainText("leads with 2000");
       const rebuyBox = (await rebuy.boundingBox())!;
       const restartBox = (await restart.boundingBox())!;
-      expect(restartBox.y).toBeGreaterThanOrEqual(rebuyBox.y + rebuyBox.height);
+      // Side by side in one action row (not a text link under Rebuy).
+      expect(Math.abs(restartBox.y - rebuyBox.y)).toBeLessThanOrEqual(2);
+      expect(restartBox.x).toBeGreaterThan(rebuyBox.x + rebuyBox.width / 2);
       if (vp.width >= 780) {
         await expect(rebuy.locator("kbd")).toHaveText("Y");
         await expect(restart.locator("kbd")).toBeVisible();

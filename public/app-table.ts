@@ -36,6 +36,16 @@ function render() {
     replayAnimation(potValue.closest("div"), "value-changed", 480);
   }
   lastPot = room.pot;
+  // Busted / buy-back between hands: no pot chip when nothing is in play (avoids "POT 0").
+  const potChip = potValue.closest(".pot-chip") as HTMLElement | null;
+  if (potChip) {
+    const noHandRunning = ["lobby", "complete", "gameover"].includes(room.phase);
+    const bustOrBuyIn =
+      Boolean(room.canRebuy) ||
+      (!(room.tournamentMode && activeHero()?.finishPlace) &&
+        shouldOfferMoneyBuyIn(room, activeHero()));
+    potChip.hidden = noHandRunning && bustOrBuyIn && !(Number(room.pot) > 0);
+  }
   syncLevelCountdown();
   if (watchingCountEl) {
     const count = Number(room.watchingCount) || 0;
@@ -46,22 +56,11 @@ function render() {
   // "Would have been" cards (rabbit hunt) fill the empty slots after a fold-win.
   const rabbitCards = room.rabbitCards || [];
   const boardCards = [...room.community, ...rabbitCards];
-  // Busted between hands: face-down slots would imply a hand in progress, so only
-  // cards that were actually dealt stay on the felt.
-  const hideEmptyBoardSlots =
-    !handReviewActive &&
-    !isSpectatorView() &&
-    ["lobby", "complete", "gameover"].includes(room.phase) &&
-    (Boolean(room.canRebuy) ||
-      (!(room.tournamentMode && activeHero()?.finishPlace) &&
-        shouldOfferMoneyBuyIn(room, activeHero())));
-  const canRevealBoard =
-    Boolean(room.canRabbitHunt) && !isSpectatorView() && !hideEmptyBoardSlots;
+  const canRevealBoard = Boolean(room.canRabbitHunt) && !isSpectatorView();
   const communitySignature = `${boardCards
     .map((card) => card?.code || `${card?.rank || ""}${card?.suit || ""}`)
     .join("|")}${canRevealBoard ? "|tap" : ""}`;
-  const expectedCommunityCards =
-    room.phase === "lobby" ? 0 : hideEmptyBoardSlots ? Math.min(5, boardCards.length) : 5;
+  const expectedCommunityCards = room.phase === "lobby" ? 0 : 5;
   if (
     communitySignature !== lastCommunitySignature ||
     community.children.length !== expectedCommunityCards
@@ -75,7 +74,7 @@ function render() {
     community.innerHTML =
       room.phase === "lobby"
         ? ""
-        : Array.from({ length: expectedCommunityCards }, (_, index) => {
+        : Array.from({ length: 5 }, (_, index) => {
             const card = boardCards[index] || null;
             const cardCode = card?.code || `${card?.rank || ""}${card?.suit || ""}`;
             const isNewCard =
@@ -1513,7 +1512,8 @@ function reserveActionSpace() {
   const handLive = Boolean(state && !["lobby", "complete", "gameover"].includes(state.phase));
   const preHandLobby = state?.phase === "lobby";
   // Hand review always keeps the button + bet tracks (same footprint as retry-live).
-  // Busted (Rebuy / Buy in): one centered block owns the whole panel.
+  // Busted / buy-back: keep the in-hand footprint (not compact) with the normal
+  // left-aligned prompt + side-by-side actions — hide leftovers via is-busted.
   const busted =
     !handReviewActive &&
     Array.from(gameButtons.children).some((child) => child.hasAttribute("data-bust-action"));
@@ -1524,11 +1524,14 @@ function reserveActionSpace() {
     !hasResult &&
     (preHandLobby || (handLive && hasButtons));
   panel.classList.toggle("is-busted", busted);
+  // Between hands the empty hole-card band would sit blank above the title once the
+  // pot chip is hidden — collapse it and pad the bet track so height still matches.
+  panel.classList.toggle("is-busted-idle", busted && !handLive);
   panel.classList.toggle("is-compact", compact);
   panel.classList.toggle("is-result", reserved && hasResult && !handReviewActive && !busted);
   panel.classList.toggle(
     "is-idle",
-    !handReviewActive && reserved && !hasResult && !hasButtons && !compact,
+    !handReviewActive && reserved && !hasResult && !hasButtons && !compact && !busted,
   );
 }
 
@@ -1726,6 +1729,7 @@ function shouldOfferMoneyBuyIn(
 
 function renderMoneyBuyInCta(room: ClientRoom) {
   setBetControlsReserved(true);
+  renderBustMessage("Out of chips", "Buy back in to play the next hand");
   const buyInCents = Math.max(0, Math.round(Number(room.buyInCents) || 0));
   const amount =
     typeof formatMoneyCompact === "function"
@@ -1743,29 +1747,27 @@ function renderMoneyBuyInCta(room: ClientRoom) {
     emitWithAck("money:cashIn", { amountCents: buyInCents });
   });
   button.setAttribute("data-bust-action", "");
-  renderBustMessage("Out of chips", "Buy back in to play the next hand");
   gameButtons.appendChild(button);
 }
 
 /**
- * Title plus one supporting line, shared by the Rebuy and Buy in panels. It lives in the
- * action row so the message and actions center together as one block.
+ * Title plus one supporting line in the turn-info prompt track — same left-aligned
+ * slot as Call/Check prompts. Shared by the Rebuy and money Buy in panels.
  */
 function renderBustMessage(titleText: string, detailText: string) {
+  turnInfo.replaceChildren();
   turnInfo.classList.remove("showdown-message");
-  const message = document.createElement("div");
-  message.className = "bust-summary";
   const title = document.createElement("strong");
   title.className = "bust-title";
   title.textContent = titleText;
-  message.append(title);
+  turnInfo.append(title);
   if (detailText) {
     const detail = document.createElement("span");
     detail.className = "bust-detail";
     detail.textContent = detailText;
-    message.append(detail);
+    turnInfo.append(detail);
   }
-  gameButtons.append(message);
+  turnInfo.classList.add("bust-message");
 }
 
 /** Every human is out of chips while CPUs play on: offer Rebuy / Restart instead of a dead table. */
@@ -1785,13 +1787,12 @@ function renderBustPanel(room: ClientRoom) {
     keybindLabel(keybinds.rebuy),
   ).setAttribute("data-bust-action", "");
   if (room.canRestartGame) {
-    const restart = textActionLink(
+    addButton(
       "Restart",
-      () => emitWithAck("game:restart", {}),
+      "game:restart",
+      "secondary",
       keybindLabel(keybinds.restart),
-    );
-    restart.setAttribute("data-bust-restart", "");
-    appendActionLinks([restart], { below: true });
+    ).setAttribute("data-bust-restart", "");
   }
 }
 

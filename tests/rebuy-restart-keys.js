@@ -34,8 +34,8 @@ assert.match(
 );
 assert.match(
   tableSrc,
-  /textActionLink\(\s*"Restart",\s*\(\) => emitWithAck\("game:restart", \{\}\),\s*keybindLabel\(keybinds\.restart\),?\s*\)/,
-  "bust-panel Restart text link shows G badge",
+  /addButton\(\s*"Restart",\s*"game:restart",\s*"secondary",\s*keybindLabel\(keybinds\.restart\)/,
+  "bust-panel Restart shows G badge",
 );
 assert.match(
   tableSrc,
@@ -56,7 +56,7 @@ assert.doesNotMatch(
   const listener = source.slice(source.indexOf('document.addEventListener("keydown",'));
   const messages = [];
   let handler;
-  // Stand-in for the Restart link on the bust panel (null = not rendered).
+  // Stand-in for the Restart button on the bust panel (null = not rendered).
   let restartControl = null;
   const makeRestartControl = (overrides = {}) => ({
     disabled: false,
