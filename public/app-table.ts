@@ -1503,11 +1503,12 @@ function reserveActionSpace() {
   const handLive = Boolean(state && !["lobby", "complete", "gameover"].includes(state.phase));
   const preHandLobby = state?.phase === "lobby";
   // Hand review always keeps the button + bet tracks (same footprint as retry-live).
-  // Busted / buy-back: keep the in-hand footprint (not compact).
+  // Between-hands busted / buy-back: content-sized panel (not the in-hand footprint).
   const busted =
     !handReviewActive &&
     Array.from(gameButtons.children).some((child) => child.hasAttribute("data-bust-action"));
-  const bustLastHand = busted && !handLive && hasBustLastHand(state);
+  const bustBetweenHands = busted && !handLive;
+  const bustLastHand = bustBetweenHands && hasBustLastHand(state);
   const compact =
     !handReviewActive &&
     !busted &&
@@ -1515,10 +1516,10 @@ function reserveActionSpace() {
     !hasResult &&
     (preHandLobby || (handLive && hasButtons));
   panel.classList.toggle("is-busted", busted);
-  // Last hand available: hole cards + result chip fill the top; prompt/actions normal.
+  // Last hand available: hole cards + result chip, then prompt + actions.
   panel.classList.toggle("is-busted-hand", bustLastHand);
-  // No last-hand data: center the title+actions block (fallback).
-  panel.classList.toggle("is-busted-idle", busted && !handLive && !bustLastHand);
+  // No last-hand data: title + actions only (content-sized).
+  panel.classList.toggle("is-busted-idle", bustBetweenHands && !bustLastHand);
   panel.classList.toggle("is-compact", compact);
   panel.classList.toggle("is-result", reserved && hasResult && !handReviewActive && !busted);
   panel.classList.toggle(
@@ -1565,8 +1566,7 @@ function syncBustResultChip(room: ClientRoom) {
   const howLabel =
     how && how !== "Everyone folded" ? `with ${how}` : how || "Result";
   resultChip.hidden = false;
-  // Pot-chip shell (label + strong) keeps the hand-row at the in-hand height.
-  // Seat name + player color match the showdown result line.
+  // Pot-chip shell (label + strong). Explicit spaces so "Name won N" never reads as "Namewon".
   resultChip.replaceChildren();
   const howEl = document.createElement("span");
   howEl.className = "bust-result-how";
@@ -1574,13 +1574,7 @@ function syncBustResultChip(room: ClientRoom) {
   const head = document.createElement("strong");
   head.className = "bust-result-head";
   if (winnerPlayer?.color) head.style.setProperty("--player-color", winnerPlayer.color);
-  const nameEl = document.createElement("span");
-  nameEl.className = "seat-name";
-  nameEl.textContent = winner.name;
-  head.append(
-    nameEl,
-    document.createTextNode(` won ${formatAmount(winner.amount, winner.amountCents)}`),
-  );
+  head.innerHTML = `<span class="seat-name">${escapeHtml(winner.name)}</span> won <span class="result-amount">${escapeHtml(String(formatAmount(winner.amount, winner.amountCents)))}</span>`;
   resultChip.append(howEl, head);
 }
 

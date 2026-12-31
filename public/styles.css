@@ -5220,49 +5220,67 @@ body.hand-review-open .hand-review-retry-bar.is-idle {
   }
 }
 
-/* Busted / buy-back between hands: keep the in-hand footprint.
-   With last-hand data (.is-busted-hand): hole cards + result chip up top, prompt +
-   actions on the normal tracks (same as an in-hand turn).
-   No last-hand data (.is-busted-idle): center the left-aligned title+actions block. */
-.control-panel.is-busted > .winner-list {
+/* Busted / buy-back between hands: size to content (no reserved raise track).
+   Equal top/bottom padding via --cp-pad. Desktop stays align-self:end (shrinks up).
+   With last-hand (.is-busted-hand): cards + result chip → prompt → buttons.
+   No last-hand (.is-busted-idle): title + detail + buttons only. */
+.control-panel.is-busted-hand,
+.control-panel.is-busted-idle {
+  /* hand/prompt/buttons only — drop the in-hand spacer + bet rows. */
+  grid-template-rows: auto auto auto;
+}
+.control-panel.is-busted-hand > .winner-list,
+.control-panel.is-busted-hand > .bet-controls,
+.control-panel.is-busted-idle > .winner-list,
+.control-panel.is-busted-idle > .bet-controls,
+.control-panel.is-busted-hand > .hand-review-chrome,
+.control-panel.is-busted-idle > .hand-review-chrome {
   display: none;
 }
-/* Last-hand fill: side-by-side actions like Fold/Call on the live button track. */
+.control-panel.is-busted-hand > .hand-row {
+  grid-row: 1;
+}
+.control-panel.is-busted-hand > .turn-info {
+  grid-row: 2;
+}
+.control-panel.is-busted-hand > .game-buttons {
+  grid-row: 3;
+}
+/* Side-by-side actions like Fold/Call. */
 .control-panel.is-busted-hand > .game-buttons > button {
   flex: 1 1 0;
   min-width: 0;
 }
-/* Keep title + detail on the reserved single prompt line (no panel grow). */
+/* Prompt: title + detail stacked with the same gap language as the panel. */
 .control-panel.is-busted-hand > .turn-info.bust-message {
-  display: flex;
-  flex-wrap: nowrap;
-  align-items: baseline;
-  gap: var(--space-6);
+  display: grid;
+  gap: var(--space-4);
   min-width: 0;
-  overflow: hidden;
 }
 .control-panel.is-busted-hand > .turn-info.bust-message .bust-title {
-  flex: 0 0 auto;
-  font-size: var(--font-size-15);
-  font-weight: 750;
-  letter-spacing: -0.01em;
+  font-size: var(--font-size-18);
+  font-weight: 800;
+  letter-spacing: -0.02em;
 }
 .control-panel.is-busted-hand > .turn-info.bust-message .bust-detail {
-  flex: 1 1 auto;
-  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
   font-size: var(--font-size-13);
 }
-/* Compact last-hand result in the pot chip slot — same label/strong footprint as Pot. */
+/* Compact last-hand result in the pot chip slot — top-aligned with hole cards. */
+.control-panel.is-busted-hand > .hand-row {
+  align-items: flex-start;
+}
 .hand-row .table-meta .bust-result-chip {
   max-width: min(14rem, 52vw);
+  align-self: start;
   justify-items: end;
   text-align: right;
   pointer-events: none;
 }
 .hand-row .table-meta .bust-result-chip .bust-result-how {
+  display: block;
   color: var(--muted);
   font-size: var(--font-size-10);
   font-weight: 700;
@@ -5270,44 +5288,43 @@ body.hand-review-open .hand-review-retry-bar.is-idle {
   text-transform: uppercase;
 }
 .hand-row .table-meta .bust-result-chip .bust-result-head {
+  display: block;
   color: var(--text);
   font-size: var(--font-size-14);
   font-weight: 800;
   letter-spacing: -0.01em;
   font-variant-numeric: tabular-nums;
   text-transform: none;
+  white-space: nowrap;
 }
-.hand-row .table-meta .bust-result-chip .bust-result-head .seat-name {
+.hand-row .table-meta .bust-result-chip .bust-result-head .seat-name,
+.hand-row .table-meta .bust-result-chip .bust-result-head .result-amount {
   display: inline;
-  color: color-mix(in srgb, var(--player-color, var(--text)) 72%, var(--text));
+  color: inherit;
   font-size: inherit;
-  font-weight: 850;
+  font-weight: inherit;
   letter-spacing: inherit;
   text-transform: none;
 }
+.hand-row .table-meta .bust-result-chip .bust-result-head .seat-name {
+  color: color-mix(in srgb, var(--player-color, var(--text)) 72%, var(--text));
+  font-weight: 850;
+}
+/* Idle fallback: one content column (bust-block), no empty hand/prompt tracks. */
+.control-panel.is-busted-idle {
+  grid-template-rows: auto;
+}
 .control-panel.is-busted-idle > .hand-row,
 .control-panel.is-busted-idle > .turn-info {
-  visibility: hidden;
-  pointer-events: none;
-}
-/* Stub the button track so height still matches when .game-buttons spans. */
-.control-panel.is-busted-idle::before {
-  content: "";
-  grid-column: 1;
-  grid-row: 4;
-  height: var(--cp-action-btn-h);
+  display: none;
 }
 .control-panel.is-busted-idle > .game-buttons {
-  grid-row: 1 / 6;
-  align-self: stretch;
-  justify-self: stretch;
-  /* Never size the tracks: the reserved live controls do. */
-  contain: size;
+  grid-row: 1;
   display: flex;
   flex-direction: column;
   flex-wrap: nowrap;
   align-items: stretch;
-  justify-content: center;
+  justify-content: flex-start;
   gap: 0;
 }
 .bust-block {
