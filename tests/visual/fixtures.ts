@@ -436,13 +436,14 @@ export function forceTableState(
         bet: 0,
         betCents: 0,
         invested: 0,
-        cards: [],
         folded: false,
         dealer: false,
         isSmallBlind: false,
         isBigBlind: false,
         isTurn: false,
       };
+      const winnerName = money ? "Sam" : "CPU 1";
+      const winnerId = money ? "sam" : "bot1";
       room = {
         ...room,
         offline: !money,
@@ -466,14 +467,40 @@ export function forceTableState(
         isReady: false,
         canRaise: false,
         handNumber: 7,
+        // Last hand that busted the hero: board + hole cards fill the panel.
+        community: [
+          { rank: "Q", suit: "♥", code: "Qh", color: "red" },
+          { rank: "J", suit: "♥", code: "Jh", color: "red" },
+          { rank: "2", suit: "♣", code: "2c", color: "black" },
+          { rank: "9", suit: "♦", code: "9d", color: "red" },
+          { rank: "4", suit: "♠", code: "4s", color: "black" },
+        ],
+        winners: [
+          {
+            playerId: winnerId,
+            name: winnerName,
+            hand: "Two Pair",
+            amount: 2000,
+            amountCents: money ? 5000 : 0,
+          },
+        ],
         players: [
-          { ...you, ...seat, stack: 0 },
+          {
+            ...you,
+            ...seat,
+            stack: 0,
+            cards: [
+              { rank: "A", suit: "♠", code: "As", color: "black" },
+              { rank: "K", suit: "♠", code: "Ks", color: "black" },
+            ],
+          },
           {
             ...bot1,
             ...seat,
             ...(money ? { id: "sam", name: "Sam", isBot: false, ready: false } : {}),
             stack: 2000,
             stackCents: money ? 5000 : 0,
+            cards: [],
           },
           {
             ...bot2,
@@ -481,6 +508,7 @@ export function forceTableState(
             ...(money ? { id: "riley", name: "Riley", isBot: false, ready: false } : {}),
             stack: 1000,
             stackCents: money ? 2500 : 0,
+            cards: [],
           },
         ],
       };

@@ -36,6 +36,7 @@ function render() {
     replayAnimation(potValue.closest("div"), "value-changed", 480);
   }
   lastPot = room.pot;
+  syncBustResultChip(room);
   syncLevelCountdown();
   if (watchingCountEl) {
     const count = Number(room.watchingCount) || 0;
@@ -46,22 +47,11 @@ function render() {
   // "Would have been" cards (rabbit hunt) fill the empty slots after a fold-win.
   const rabbitCards = room.rabbitCards || [];
   const boardCards = [...room.community, ...rabbitCards];
-  // Busted between hands: face-down slots would imply a hand in progress, so only
-  // cards that were actually dealt stay on the felt.
-  const hideEmptyBoardSlots =
-    !handReviewActive &&
-    !isSpectatorView() &&
-    ["lobby", "complete", "gameover"].includes(room.phase) &&
-    (Boolean(room.canRebuy) ||
-      (!(room.tournamentMode && activeHero()?.finishPlace) &&
-        shouldOfferMoneyBuyIn(room, activeHero())));
-  const canRevealBoard =
-    Boolean(room.canRabbitHunt) && !isSpectatorView() && !hideEmptyBoardSlots;
+  const canRevealBoard = Boolean(room.canRabbitHunt) && !isSpectatorView();
   const communitySignature = `${boardCards
     .map((card) => card?.code || `${card?.rank || ""}${card?.suit || ""}`)
     .join("|")}${canRevealBoard ? "|tap" : ""}`;
-  const expectedCommunityCards =
-    room.phase === "lobby" ? 0 : hideEmptyBoardSlots ? Math.min(5, boardCards.length) : 5;
+  const expectedCommunityCards = room.phase === "lobby" ? 0 : 5;
   if (
     communitySignature !== lastCommunitySignature ||
     community.children.length !== expectedCommunityCards
@@ -75,7 +65,7 @@ function render() {
     community.innerHTML =
       room.phase === "lobby"
         ? ""
-        : Array.from({ length: expectedCommunityCards }, (_, index) => {
+        : Array.from({ length: 5 }, (_, index) => {
             const card = boardCards[index] || null;
             const cardCode = card?.code || `${card?.rank || ""}${card?.suit || ""}`;
             const isNewCard =
@@ -1513,10 +1503,12 @@ function reserveActionSpace() {
   const handLive = Boolean(state && !["lobby", "complete", "gameover"].includes(state.phase));
   const preHandLobby = state?.phase === "lobby";
   // Hand review always keeps the button + bet tracks (same footprint as retry-live).
-  // Busted (Rebuy / Buy in): one centered block owns the whole panel.
+  // Between-hands busted / buy-back: content-sized panel (not the in-hand footprint).
   const busted =
     !handReviewActive &&
     Array.from(gameButtons.children).some((child) => child.hasAttribute("data-bust-action"));
+  const bustBetweenHands = busted && !handLive;
+  const bustLastHand = bustBetweenHands && hasBustLastHand(state);
   const compact =
     !handReviewActive &&
     !busted &&
@@ -1524,12 +1516,66 @@ function reserveActionSpace() {
     !hasResult &&
     (preHandLobby || (handLive && hasButtons));
   panel.classList.toggle("is-busted", busted);
+  // Last hand available: hole cards + result chip, then prompt + actions.
+  panel.classList.toggle("is-busted-hand", bustLastHand);
+  // No last-hand data: title + actions only (content-sized).
+  panel.classList.toggle("is-busted-idle", bustBetweenHands && !bustLastHand);
   panel.classList.toggle("is-compact", compact);
   panel.classList.toggle("is-result", reserved && hasResult && !handReviewActive && !busted);
   panel.classList.toggle(
     "is-idle",
-    !handReviewActive && reserved && !hasResult && !hasButtons && !compact,
+    !handReviewActive && reserved && !hasResult && !hasButtons && !compact && !busted,
   );
+}
+
+/** Hole cards from the hand that busted the hero — fills the top of the busted panel. */
+function hasBustLastHand(room: ClientRoom | null | undefined): boolean {
+  const hero = activeHero();
+  return Boolean(hero?.cards && hero.cards.length >= 2);
+}
+
+/**
+ * Pot chip vs last-hand result chip for busted / buy-back between hands.
+ * Reuses the pot-chip shell and showdown result-line markup.
+ */
+function syncBustResultChip(room: ClientRoom) {
+  const potChip = potValue.closest(".pot-chip") as HTMLElement | null;
+  const resultChip = bustResultChip;
+  const noHandRunning = ["lobby", "complete", "gameover"].includes(room.phase);
+  const bustOrBuyIn =
+    Boolean(room.canRebuy) ||
+    (!(room.tournamentMode && activeHero()?.finishPlace) &&
+      shouldOfferMoneyBuyIn(room, activeHero()));
+  const showResult =
+    noHandRunning && bustOrBuyIn && hasBustLastHand(room) && (room.winners || []).length > 0;
+  if (potChip) {
+    potChip.hidden =
+      (noHandRunning && bustOrBuyIn && !(Number(room.pot) > 0)) || showResult;
+  }
+  if (!resultChip) return;
+  if (!showResult) {
+    resultChip.hidden = true;
+    resultChip.replaceChildren();
+    return;
+  }
+  const winner = room.winners[0]!;
+  const winnerPlayer = room.players.find(
+    (player) => player.id === winner.playerId || player.name === winner.name,
+  );
+  const how = winnerHowText(winner.hand);
+  const howLabel =
+    how && how !== "Everyone folded" ? `with ${how}` : how || "Result";
+  resultChip.hidden = false;
+  // Pot-chip shell (label + strong). Explicit spaces so "Name won N" never reads as "Namewon".
+  resultChip.replaceChildren();
+  const howEl = document.createElement("span");
+  howEl.className = "bust-result-how";
+  howEl.textContent = howLabel;
+  const head = document.createElement("strong");
+  head.className = "bust-result-head";
+  if (winnerPlayer?.color) head.style.setProperty("--player-color", winnerPlayer.color);
+  head.innerHTML = `<span class="seat-name">${escapeHtml(winner.name)}</span> won <span class="result-amount">${escapeHtml(String(formatAmount(winner.amount, winner.amountCents)))}</span>`;
+  resultChip.append(howEl, head);
 }
 
 /** Second line of a result: "Everyone folded" for fold-wins, otherwise the made hand. */
@@ -1743,29 +1789,80 @@ function renderMoneyBuyInCta(room: ClientRoom) {
     emitWithAck("money:cashIn", { amountCents: buyInCents });
   });
   button.setAttribute("data-bust-action", "");
-  renderBustMessage("Out of chips", "Buy back in to play the next hand");
+  const betweenHands = ["lobby", "complete", "gameover"].includes(room.phase);
+  if (betweenHands && !hasBustLastHand(room)) {
+    // No last-hand data: centered fallback block (same as busted idle).
+    mountBustBlock(
+      makeBustSummary("Out of chips", "Buy back in to play the next hand"),
+      [button],
+    );
+    return;
+  }
+  // In-hand footprint: prompt + Buy in on the live tracks (last hand fills the top).
+  renderBustMessageIntoTurnInfo("Out of chips", "Buy back in to play the next hand");
   gameButtons.appendChild(button);
 }
 
-/**
- * Title plus one supporting line, shared by the Rebuy and Buy in panels. It lives in the
- * action row so the message and actions center together as one block.
- */
-function renderBustMessage(titleText: string, detailText: string) {
-  turnInfo.classList.remove("showdown-message");
-  const message = document.createElement("div");
-  message.className = "bust-summary";
+/** Title + detail for the busted / buy-back block (left-aligned, not centered). */
+function makeBustSummary(titleText: string, detailText: string) {
+  const summary = document.createElement("div");
+  summary.className = "bust-summary";
   const title = document.createElement("strong");
   title.className = "bust-title";
   title.textContent = titleText;
-  message.append(title);
+  summary.append(title);
   if (detailText) {
     const detail = document.createElement("span");
     detail.className = "bust-detail";
     detail.textContent = detailText;
-    message.append(detail);
+    summary.append(detail);
   }
-  gameButtons.append(message);
+  return summary;
+}
+
+/**
+ * Title plus one supporting line in the turn-info prompt track — mid-hand buy-in only.
+ */
+function renderBustMessageIntoTurnInfo(titleText: string, detailText: string) {
+  turnInfo.replaceChildren();
+  turnInfo.classList.remove("showdown-message");
+  const summary = makeBustSummary(titleText, detailText);
+  // Flatten into turnInfo so bust-message styles apply (same look as the block summary).
+  turnInfo.append(...Array.from(summary.childNodes));
+  turnInfo.classList.add("bust-message");
+}
+
+/**
+ * One left-aligned block (title, detail, action row) for between-hands busted / buy-back
+ * when no last-hand data exists. CSS vertically centers it in the in-hand footprint.
+ */
+function mountBustBlock(summary: HTMLElement, actionButtons: HTMLElement[]) {
+  turnInfo.replaceChildren();
+  turnInfo.classList.remove("bust-message", "showdown-message");
+  const block = document.createElement("div");
+  block.className = "bust-block";
+  block.setAttribute("data-bust-action", "");
+  const actions = document.createElement("div");
+  actions.className = "bust-actions";
+  for (const button of actionButtons) button.setAttribute("data-bust-action", "");
+  actions.append(...actionButtons);
+  block.append(summary, actions);
+  gameButtons.appendChild(block);
+}
+
+/** Action button for the busted panel (not yet mounted — caller appends). */
+function makeBustActionButton(
+  label: string,
+  eventName: string,
+  className = "",
+  shortcut = "",
+) {
+  const button = document.createElement("button");
+  if (className) button.className = className;
+  setButtonLabel(button, label, shortcut);
+  button.setAttribute("data-bust-action", "");
+  button.addEventListener("click", () => emitWithAck(eventName, {}));
+  return button;
 }
 
 /** Every human is out of chips while CPUs play on: offer Rebuy / Restart instead of a dead table. */
@@ -1773,26 +1870,37 @@ function renderBustPanel(room: ClientRoom) {
   const leader = room.players
     .filter((player) => player.stack > 0)
     .sort((a, b) => b.stack - a.stack)[0];
-  renderBustMessage(
-    "You’re out",
-    leader ? `${leader.name} leads with ${formatAmount(leader.stack, leader.stackCents)}` : "",
-  );
   const startingStack = typeof HoldemEngine?.STARTING_STACK === "number" ? HoldemEngine.STARTING_STACK : 1000;
-  addButton(
-    `Rebuy ${formatAmount(startingStack, startingStack)}`,
-    "game:rebuy",
-    "",
-    keybindLabel(keybinds.rebuy),
-  ).setAttribute("data-bust-action", "");
+  const title = "You’re out";
+  const detail = leader
+    ? `${leader.name} leads with ${formatAmount(leader.stack, leader.stackCents)}`
+    : "";
+  const actions = [
+    makeBustActionButton(
+      `Rebuy ${formatAmount(startingStack, startingStack)}`,
+      "game:rebuy",
+      "",
+      keybindLabel(keybinds.rebuy),
+    ),
+  ];
   if (room.canRestartGame) {
-    const restart = textActionLink(
+    const restart = makeBustActionButton(
       "Restart",
-      () => emitWithAck("game:restart", {}),
+      "game:restart",
+      "secondary",
       keybindLabel(keybinds.restart),
     );
     restart.setAttribute("data-bust-restart", "");
-    appendActionLinks([restart], { below: true });
+    actions.push(restart);
   }
+  const betweenHands = ["lobby", "complete", "gameover"].includes(room.phase);
+  if (betweenHands && hasBustLastHand(room)) {
+    // Normal in-hand tracks: hole cards + result chip up top; prompt + actions below.
+    renderBustMessageIntoTurnInfo(title, detail);
+    gameButtons.append(...actions);
+    return;
+  }
+  mountBustBlock(makeBustSummary(title, detail), actions);
 }
 
 /**
