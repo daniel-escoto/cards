@@ -16,7 +16,7 @@ assert.match(css, /\.hand-review-step-label\s*\{[^}]*font-variant-numeric:\s*tab
 assert.match(css, /\.hand-review-step-label\s*\{[^}]*line-clamp:\s*2/s);
 assert.match(css, /\.hand-review-step-label\s*\{[^}]*min-height:\s*calc\(var\(--font-size-11\) \* 1\.2 \* 2\)/s);
 // Phones: one full-width line with a fixed height, so stepping never shifts the nav.
-const phoneStepLabel = /@media \(max-width: 779px\)\s*\{\s*\.hand-review-nav[^@]*?\.hand-review-step-label\s*\{([^}]*)\}/.exec(css);
+const phoneStepLabel = /@media \(max-width: 779px\)\s*\{[^@]*?\.hand-review-nav[^@]*?\.hand-review-step-label\s*\{([^}]*)\}/.exec(css);
 assert.ok(phoneStepLabel, "phone step label rule exists");
 assert.match(phoneStepLabel[1], /grid-column:\s*1 \/ -1/);
 assert.match(phoneStepLabel[1], /white-space:\s*nowrap/);
