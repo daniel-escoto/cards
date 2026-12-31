@@ -132,7 +132,9 @@ jobs:
 
   # Single required status for branch protection / Railway "Wait for CI".
   ci:
-    name: ci
+    # The "Protect main" ruleset requires a status check named exactly `test`.
+    # Renaming this check blocks merges until the ruleset is updated.
+    name: test
     runs-on: ubuntu-latest
     timeout-minutes: 2
     needs: [lint, unit, smoke, visual]
