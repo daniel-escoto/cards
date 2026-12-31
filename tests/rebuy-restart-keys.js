@@ -34,8 +34,8 @@ assert.match(
 );
 assert.match(
   tableSrc,
-  /addButton\("Restart",\s*"game:restart",\s*"secondary",\s*keybindLabel\(keybinds\.restart\)/,
-  "bust-panel Restart shows G badge",
+  /textActionLink\(\s*"Restart",\s*\(\) => emitWithAck\("game:restart", \{\}\),\s*keybindLabel\(keybinds\.restart\),?\s*\)/,
+  "bust-panel Restart text link shows G badge",
 );
 assert.match(
   tableSrc,

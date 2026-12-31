@@ -1194,6 +1194,10 @@ select:focus {
   flex: 1 0 100%;
   order: -1;
 }
+.game-buttons > .action-links.action-links-below {
+  order: 0;
+  justify-content: center;
+}
 .trainer-view .game-buttons > .action-links {
   grid-column: 1 / -1;
 }
@@ -1220,6 +1224,14 @@ button.text-action-link:not(:disabled):active,
   background: transparent;
   color: var(--text);
   transform: none;
+}
+/* Underline the label only, never the inline key badge. */
+button.text-action-link.has-shortcut {
+  text-decoration: none;
+}
+button.text-action-link.has-shortcut > span {
+  text-decoration: underline;
+  text-underline-offset: 2px;
 }
 button.text-action-link:disabled {
   opacity: 0.48;
@@ -2751,17 +2763,6 @@ button.menu-player-row:not(:disabled):hover {
 .turn-info.bust-message {
   display: grid;
   gap: var(--space-4);
-}
-.turn-info.bust-message .bust-title {
-  color: var(--text);
-  font-size: var(--font-size-18);
-  font-weight: 800;
-  letter-spacing: -0.02em;
-}
-.turn-info.bust-message .bust-detail {
-  color: var(--muted);
-  font-size: var(--font-size-13);
-  font-weight: 500;
 }
 
 .pill {
@@ -5167,5 +5168,94 @@ body.hand-review-open .hand-review-retry-bar.is-idle {
     flex: 1 1 30%;
     min-height: 44px;
     padding: 0 var(--space-10);
+  }
+}
+
+/* Busted (Rebuy / Buy in): the live tracks keep the panel at its in-hand height, so the
+   board and seat list stay put. One block (title, supporting line, primary action,
+   optional text link) centers over them with spacing on the 8px scale. */
+.control-panel.is-busted {
+  --bust-title-size: var(--font-size-20);
+  --bust-title-line: var(--space-24);
+  --bust-detail-size: var(--font-size-14);
+  --bust-detail-line: var(--space-16);
+}
+.control-panel.is-busted > .hand-row,
+.control-panel.is-busted > .turn-info {
+  visibility: hidden;
+  pointer-events: none;
+}
+.control-panel.is-busted > .winner-list {
+  display: none;
+}
+/* Stands in for the button track while the real buttons span the panel. */
+.control-panel.is-busted::before {
+  content: "";
+  grid-column: 1;
+  grid-row: 4;
+  height: var(--cp-action-btn-h);
+}
+.control-panel.is-busted > .game-buttons {
+  grid-row: 1 / 6;
+  align-self: stretch;
+  justify-self: center;
+  width: min(100%, var(--bust-block-w));
+  /* Never size the tracks: the reserved live controls do. */
+  contain: size;
+  flex-direction: column;
+  flex-wrap: nowrap;
+  align-items: stretch;
+  justify-content: center;
+  gap: var(--space-16);
+}
+.bust-summary {
+  display: grid;
+  gap: var(--space-8);
+  text-align: center;
+}
+.bust-title {
+  color: var(--text);
+  font-size: var(--bust-title-size);
+  font-weight: 800;
+  line-height: var(--bust-title-line);
+  letter-spacing: -0.02em;
+}
+.bust-detail {
+  color: var(--muted);
+  font-size: var(--bust-detail-size);
+  font-weight: 500;
+  line-height: var(--bust-detail-line);
+  overflow-wrap: anywhere;
+}
+.control-panel.is-busted > .game-buttons > button {
+  flex: 0 0 auto;
+  min-height: var(--cp-action-btn-h);
+}
+.control-panel.is-busted .action-links {
+  flex: 0 0 auto;
+  min-height: var(--space-24);
+}
+.control-panel.is-busted .game-buttons button.text-action-link {
+  position: relative;
+  flex: 0 0 auto;
+  min-height: var(--space-24);
+  padding: 0 var(--space-8);
+  font-size: var(--font-size-14);
+}
+/* Larger tap target without adding visual space. */
+.control-panel.is-busted .text-action-link::after {
+  content: "";
+  position: absolute;
+  inset: calc(var(--space-8) * -1);
+}
+@media (min-width: 1040px) {
+  .control-panel.is-busted {
+    --bust-title-size: var(--font-size-24);
+    --bust-title-line: var(--space-32);
+    --bust-detail-size: var(--font-size-16);
+    --bust-detail-line: var(--space-24);
+  }
+  .bust-summary {
+    margin-bottom: var(--space-8);
   }
 }

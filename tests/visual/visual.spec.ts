@@ -379,6 +379,14 @@ for (const theme of THEMES) {
         await shot(page.locator("#tableView .control-panel"), `${theme}-${vp.name}-tournament-eliminated`);
       });
 
+      test(`busted`, async ({ page }) => {
+        await openOfflineTable(page);
+        await forceTableState(page, "busted");
+        await page.waitForSelector("#tableView .control-panel.is-busted");
+        await stabilize(page);
+        await shot(page.locator("#tableView .control-panel"), `${theme}-${vp.name}-busted`);
+      });
+
       test(`tournament-results`, async ({ page }) => {
         await openOfflineTable(page);
         await forceTableState(page, "tournament-results");
