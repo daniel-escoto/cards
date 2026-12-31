@@ -13,23 +13,59 @@ concurrency:
   group: test-${{ github.ref }}
   cancel-in-progress: true
 
+env:
+  NODE_VERSION: "24"
+
 jobs:
-  test:
+  lint:
+    name: lint
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 24
+          node-version: ${{ env.NODE_VERSION }}
           cache: npm
       - run: npm ci
-      - name: Install Playwright Chromium
-        run: npx playwright install chromium --with-deps
-      - run: npm run build
       - run: npm run typecheck
       - run: npm run lint
-      - run: npm test
+
+  unit:
+    name: unit (${{ matrix.shard }}/${{ strategy.job-total }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      # Avoid `npm test` here — it rebuilds; build already ran above.
+      - name: Unit tests
+        env:
+          TEST_SHARD: ${{ matrix.shard }}
+          TEST_SHARDS: ${{ strategy.job-total }}
+        run: node tests/run-all.js
+
+  smoke:
+    name: smoke
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - run: npm ci
+      - run: npm run build
       - name: Multiplayer smoke test
         env:
           PORT: 3000
@@ -45,6 +81,37 @@ jobs:
           done
           curl --fail --silent "$SMOKE_URL/" > /dev/null
           npm run smoke
+      - name: Server log on failure
+        if: failure()
+        run: cat "$RUNNER_TEMP/cards-server.log" 2>/dev/null || true
+
+  visual:
+    name: visual (${{ matrix.shard }}/${{ strategy.job-total }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - run: npm ci
+      - name: Get Playwright version
+        id: playwright-version
+        run: echo "version=$(node -p "require('@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
+      - name: Cache Playwright browsers
+        id: playwright-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ steps.playwright-version.outputs.version }}
+      - name: Install Playwright Chromium
+        run: npx playwright install chromium --with-deps
+      - run: npm run build
       - name: Visual + layout regression
         env:
           PORT: 4173
@@ -58,9 +125,28 @@ jobs:
             if curl --fail --silent "$PLAYWRIGHT_BASE_URL/" > /dev/null; then break; fi
             sleep 1
           done
-          npm run test:visual
+          npx playwright test --config=playwright.config.ts --shard=${{ matrix.shard }}/${{ strategy.job-total }}
       - name: Server log on failure
         if: failure()
+        run: cat "$RUNNER_TEMP/cards-visual-server.log" 2>/dev/null || true
+
+  # Single required status for branch protection / Railway "Wait for CI".
+  ci:
+    # The "Protect main" ruleset requires a status check named exactly `test`.
+    # Renaming this check blocks merges until the ruleset is updated.
+    name: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    needs: [lint, unit, smoke, visual]
+    if: always()
+    steps:
+      - name: Require all jobs
         run: |
-          cat "$RUNNER_TEMP/cards-server.log" 2>/dev/null || true
-          cat "$RUNNER_TEMP/cards-visual-server.log" 2>/dev/null || true
+          echo "lint=${{ needs.lint.result }}"
+          echo "unit=${{ needs.unit.result }}"
+          echo "smoke=${{ needs.smoke.result }}"
+          echo "visual=${{ needs.visual.result }}"
+          test "${{ needs.lint.result }}" = "success"
+          test "${{ needs.unit.result }}" = "success"
+          test "${{ needs.smoke.result }}" = "success"
+          test "${{ needs.visual.result }}" = "success"
