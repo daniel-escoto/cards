@@ -62,6 +62,8 @@ export function forceTableState(
     | "showdown"
     | "hand-end-offline"
     | "hand-end-online"
+    | "busted"
+    | "money-buy-in"
     | "tournament-level-clock"
     | "tournament-eliminated"
     | "tournament-results",
@@ -426,6 +428,60 @@ export function forceTableState(
           { ...you, stack: 1060, bet: 0, cards: [], ready: false },
           { ...bot1, stack: 940, bet: 0, cards: [], ready: true },
           { ...bot2, stack: 1000, bet: 0, folded: false, cards: [], ready: true },
+        ],
+      };
+    } else if (sceneName === "busted" || sceneName === "money-buy-in") {
+      const money = sceneName === "money-buy-in";
+      const seat = {
+        bet: 0,
+        betCents: 0,
+        invested: 0,
+        cards: [],
+        folded: false,
+        dealer: false,
+        isSmallBlind: false,
+        isBigBlind: false,
+        isTurn: false,
+      };
+      room = {
+        ...room,
+        offline: !money,
+        coachAvailable: false,
+        moneyMode: money,
+        buyInCents: money ? 2500 : 0,
+        chipValueCents: money ? 2.5 : 0,
+        canCashIn: money,
+        canRebuy: !money,
+        bustedOut: !money,
+        canRestartGame: !money,
+        canRabbitHunt: false,
+        rabbitCards: [],
+        phase: "complete",
+        pot: 0,
+        toCall: 0,
+        currentBet: 0,
+        isYourTurn: false,
+        turn: null,
+        canReady: false,
+        isReady: false,
+        canRaise: false,
+        handNumber: 7,
+        players: [
+          { ...you, ...seat, stack: 0 },
+          {
+            ...bot1,
+            ...seat,
+            ...(money ? { id: "sam", name: "Sam", isBot: false, ready: false } : {}),
+            stack: 2000,
+            stackCents: money ? 5000 : 0,
+          },
+          {
+            ...bot2,
+            ...seat,
+            ...(money ? { id: "riley", name: "Riley", isBot: false, ready: false } : {}),
+            stack: 1000,
+            stackCents: money ? 2500 : 0,
+          },
         ],
       };
     } else if (sceneName === "hand-end-online") {

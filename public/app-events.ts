@@ -595,14 +595,28 @@ document.addEventListener("keydown", (event) => {
       return;
     }
   }
+  // Restart has no confirmation, so its key only works through the Restart control on
+  // the "You're out" panel. Between normal hands the host restarts from the menu.
   if (
     matchesKeybind(event, "restart") &&
+    state.canRebuy &&
     state.canRestartGame &&
     state.phase !== "lobby"
   ) {
-    event.preventDefault();
-    if (!event.repeat) emitWithAck("game:restart", {});
-    return;
+    const restartControl = document.querySelector<HTMLButtonElement>(
+      "#gameButtons [data-bust-restart]",
+    );
+    if (
+      restartControl &&
+      !restartControl.disabled &&
+      restartControl.getAttribute("aria-disabled") !== "true" &&
+      restartControl.getClientRects().length > 0 &&
+      getComputedStyle(restartControl).visibility === "visible"
+    ) {
+      event.preventDefault();
+      if (!event.repeat) restartControl.click();
+      return;
+    }
   }
   // Off-turn: Fold key arms/disarms Check/Fold (same badge as the Fold button).
   if (

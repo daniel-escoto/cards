@@ -15,6 +15,13 @@ assert.match(css, /\.hand-review-timeline-wrap\s*\{[^}]*grid-template-rows:\s*au
 assert.match(css, /\.hand-review-step-label\s*\{[^}]*font-variant-numeric:\s*tabular-nums/s);
 assert.match(css, /\.hand-review-step-label\s*\{[^}]*line-clamp:\s*2/s);
 assert.match(css, /\.hand-review-step-label\s*\{[^}]*min-height:\s*calc\(var\(--font-size-11\) \* 1\.2 \* 2\)/s);
+// Phones: one full-width line with a fixed height, so stepping never shifts the nav.
+const phoneStepLabel = /@media \(max-width: 779px\)\s*\{[^@]*?\.hand-review-nav[^@]*?\.hand-review-step-label\s*\{([^}]*)\}/.exec(css);
+assert.ok(phoneStepLabel, "phone step label rule exists");
+assert.match(phoneStepLabel[1], /grid-column:\s*1 \/ -1/);
+assert.match(phoneStepLabel[1], /white-space:\s*nowrap/);
+assert.match(phoneStepLabel[1], /min-height:\s*var\(--space-14\)/);
+assert.doesNotMatch(phoneStepLabel[1], /ellipsis/);
 
 // Active ring via box-shadow with matching transparent idle footprint (no layout size change).
 assert.match(

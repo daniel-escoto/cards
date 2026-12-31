@@ -376,13 +376,8 @@ async function main() {
                 }
                 const r = el.getBoundingClientRect();
                 if (r.width <= 0 || r.height <= 0) continue;
-                // Step label / verdict why intentionally clamp+ellipsis — overflow is not a layout bug.
-                const allowEllipsis = Boolean(
-                  el.closest(".hand-review-step-label, .hand-review-verdict-why"),
-                );
                 const clipped =
-                  !allowEllipsis &&
-                  (el.scrollWidth > el.clientWidth + 1 || el.scrollHeight > el.clientHeight + 1);
+                  el.scrollWidth > el.clientWidth + 1 || el.scrollHeight > el.clientHeight + 1;
                 textNodes.push({
                   text: String(node.textContent).trim().slice(0, 48),
                   clipped,
@@ -411,6 +406,29 @@ async function main() {
             const whyRect = why ? why.getBoundingClientRect() : null;
             const whyOverlapsRetry = Boolean(whyRect && retryRect && overlaps(whyRect, retryRect));
             const clipped = textNodes.filter((t) => t.clipped).map((t) => t.text);
+            // Verdict text must also fit inside its (overflow: hidden) track.
+            const verdict = document.querySelector("#handReviewVerdict");
+            const verdictRect = verdict.getBoundingClientRect();
+            if (verdict.scrollHeight > verdict.clientHeight + 1) {
+              clipped.push(`verdict track ${verdict.scrollHeight} > ${verdict.clientHeight}`);
+            }
+            for (const child of verdict.children) {
+              const r = child.getBoundingClientRect();
+              if (r.height <= 0 || r.bottom > verdictRect.bottom + 1) {
+                clipped.push(`verdict child: ${child.textContent}`);
+              }
+            }
+            const stepLabel = document.querySelector("#handReviewStepLabel");
+            const stepRect = stepLabel.getBoundingClientRect();
+            const stepStyle = getComputedStyle(stepLabel);
+            const stepInfo = {
+              text: stepLabel.textContent,
+              width: stepRect.width,
+              chromeWidth: root.getBoundingClientRect().width,
+              height: stepRect.height,
+              lineHeight: parseFloat(stepStyle.lineHeight),
+              textOverflow: stepStyle.textOverflow,
+            };
             const outside = textNodes.filter(
               (t) => t.rect.left < contentLeft - 0.75 || t.rect.right > contentRight + 0.75,
             );
@@ -418,6 +436,12 @@ async function main() {
               kicker: document.querySelector(".hand-review-kicker")?.innerText?.replace(/\s+/g, " ").trim() || "",
               withinPad,
               whyOverlapsRetry,
+              whyText: why ? why.textContent : "",
+              whyLines: why
+                ? Math.round(whyRect.height / parseFloat(getComputedStyle(why).lineHeight))
+                : 0,
+              checkedTexts: textNodes.map((t) => t.text),
+              stepInfo,
               clipped,
               outside: outside.map((t) => t.text),
               padL,
@@ -437,14 +461,32 @@ async function main() {
           const retryLive = panelBox();
           submitHandReviewRetryAction({ type: "call" });
           const retryAnswered = panelBox();
+          const retryAnsweredLayout = layoutHealth();
           handReviewRetryItem = null;
           document.body.classList.remove("hand-review-retrying");
           // Show-answer (full reason) on the decision step.
           handReviewRevealedSteps.add(0);
           paintHandReviewStep(0, { force: true });
           const answerLayout = layoutHealth();
+          // Longest why-copy and step labels the review engine produces.
+          const longLayouts = [
+            "Suited connector, fine call. Raise is too much.",
+            "Raise to 12000. Need 33%, have ~100%.",
+            "Suited connector, borderline call.",
+            // Twelve-word cap: long enough to wrap onto a second line on phones.
+            "Suited connector, fine call here. Raising this much is too much now.",
+          ].map((reason) => {
+            heroStep.decision = { ...dec, reason };
+            heroStep.label = "You raise 12000";
+            paintHandReviewStep(0, { force: true });
+            return layoutHealth();
+          });
+          heroStep.decision = dec;
+          heroStep.label = "You raise 80";
+          resultStep.label = "Maximilian Wombats wins";
           paintHandReviewStep(1);
           const result = panelBox();
+          const resultLayout = layoutHealth();
 
           const bottom = document.querySelector(".hand-review-bottom");
           const nav = document.querySelector(".hand-review-nav");
@@ -457,6 +499,9 @@ async function main() {
             result,
             decisionLayout,
             answerLayout,
+            retryAnsweredLayout,
+            longLayouts,
+            resultLayout,
             bottomVisible: Boolean(bottom && getComputedStyle(bottom).display !== "none"),
             navBottom: nav?.getBoundingClientRect().bottom ?? 0,
             closeInHandRow: Boolean(document.querySelector("#handReviewCloseBtn")?.closest(".hand-row")),
@@ -481,7 +526,31 @@ async function main() {
       for (const [name, layout] of [
         ["decision", boxes.decisionLayout],
         ["answer", boxes.answerLayout],
+        ["retry-answered", boxes.retryAnsweredLayout],
+        ["result", boxes.resultLayout],
+        ...boxes.longLayouts.map((layout, i) => [`long-${i}`, layout]),
       ]) {
+        assert.ok(layout.whyText, `${label} ${name}: verdict text rendered`);
+        assert.ok(
+          layout.checkedTexts.includes(layout.whyText.trim().slice(0, 48)),
+          `${label} ${name}: clipping check covers the verdict text`,
+        );
+        assert.ok(
+          layout.checkedTexts.includes(layout.stepInfo.text.trim().slice(0, 48)),
+          `${label} ${name}: clipping check covers the step label`,
+        );
+        if (width < 780) {
+          const info = layout.stepInfo;
+          assert.ok(
+            Math.abs(info.width - info.chromeWidth) <= 1,
+            `${label} ${name}: step label spans the panel (${info.width} of ${info.chromeWidth})`,
+          );
+          assert.ok(
+            info.height <= info.lineHeight + 1,
+            `${label} ${name}: step label is one line (${info.height}px)`,
+          );
+          assert.notEqual(info.textOverflow, "ellipsis");
+        }
         assert.match(
           layout.kicker,
           /HAND REVIEW/i,
@@ -507,6 +576,9 @@ async function main() {
           [],
           `${label} ${name}: review text must stay inside panel padding (${layout.outside.join(" | ")})`,
         );
+      }
+      if (width < 780) {
+        assert.equal(boxes.longLayouts.at(-1).whyLines, 2, `${label}: long why wraps to two lines`);
       }
       console.log(
         label,

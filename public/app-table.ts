@@ -46,11 +46,22 @@ function render() {
   // "Would have been" cards (rabbit hunt) fill the empty slots after a fold-win.
   const rabbitCards = room.rabbitCards || [];
   const boardCards = [...room.community, ...rabbitCards];
-  const canRevealBoard = Boolean(room.canRabbitHunt) && !isSpectatorView();
+  // Busted between hands: face-down slots would imply a hand in progress, so only
+  // cards that were actually dealt stay on the felt.
+  const hideEmptyBoardSlots =
+    !handReviewActive &&
+    !isSpectatorView() &&
+    ["lobby", "complete", "gameover"].includes(room.phase) &&
+    (Boolean(room.canRebuy) ||
+      (!(room.tournamentMode && activeHero()?.finishPlace) &&
+        shouldOfferMoneyBuyIn(room, activeHero())));
+  const canRevealBoard =
+    Boolean(room.canRabbitHunt) && !isSpectatorView() && !hideEmptyBoardSlots;
   const communitySignature = `${boardCards
     .map((card) => card?.code || `${card?.rank || ""}${card?.suit || ""}`)
     .join("|")}${canRevealBoard ? "|tap" : ""}`;
-  const expectedCommunityCards = room.phase === "lobby" ? 0 : 5;
+  const expectedCommunityCards =
+    room.phase === "lobby" ? 0 : hideEmptyBoardSlots ? Math.min(5, boardCards.length) : 5;
   if (
     communitySignature !== lastCommunitySignature ||
     community.children.length !== expectedCommunityCards
@@ -64,7 +75,7 @@ function render() {
     community.innerHTML =
       room.phase === "lobby"
         ? ""
-        : Array.from({ length: 5 }, (_, index) => {
+        : Array.from({ length: expectedCommunityCards }, (_, index) => {
             const card = boardCards[index] || null;
             const cardCode = card?.code || `${card?.rank || ""}${card?.suit || ""}`;
             const isNewCard =
@@ -1502,10 +1513,19 @@ function reserveActionSpace() {
   const handLive = Boolean(state && !["lobby", "complete", "gameover"].includes(state.phase));
   const preHandLobby = state?.phase === "lobby";
   // Hand review always keeps the button + bet tracks (same footprint as retry-live).
+  // Busted (Rebuy / Buy in): one centered block owns the whole panel.
+  const busted =
+    !handReviewActive &&
+    Array.from(gameButtons.children).some((child) => child.hasAttribute("data-bust-action"));
   const compact =
-    !handReviewActive && reserved && !hasResult && (preHandLobby || (handLive && hasButtons));
+    !handReviewActive &&
+    !busted &&
+    reserved &&
+    !hasResult &&
+    (preHandLobby || (handLive && hasButtons));
+  panel.classList.toggle("is-busted", busted);
   panel.classList.toggle("is-compact", compact);
-  panel.classList.toggle("is-result", reserved && hasResult && !handReviewActive);
+  panel.classList.toggle("is-result", reserved && hasResult && !handReviewActive && !busted);
   panel.classList.toggle(
     "is-idle",
     !handReviewActive && reserved && !hasResult && !hasButtons && !compact,
@@ -1722,7 +1742,30 @@ function renderMoneyBuyInCta(room: ClientRoom) {
     if (button.disabled) return;
     emitWithAck("money:cashIn", { amountCents: buyInCents });
   });
+  button.setAttribute("data-bust-action", "");
+  renderBustMessage("Out of chips", "Buy back in to play the next hand");
   gameButtons.appendChild(button);
+}
+
+/**
+ * Title plus one supporting line, shared by the Rebuy and Buy in panels. It lives in the
+ * action row so the message and actions center together as one block.
+ */
+function renderBustMessage(titleText: string, detailText: string) {
+  turnInfo.classList.remove("showdown-message");
+  const message = document.createElement("div");
+  message.className = "bust-summary";
+  const title = document.createElement("strong");
+  title.className = "bust-title";
+  title.textContent = titleText;
+  message.append(title);
+  if (detailText) {
+    const detail = document.createElement("span");
+    detail.className = "bust-detail";
+    detail.textContent = detailText;
+    message.append(detail);
+  }
+  gameButtons.append(message);
 }
 
 /** Every human is out of chips while CPUs play on: offer Rebuy / Restart instead of a dead table. */
@@ -1730,27 +1773,25 @@ function renderBustPanel(room: ClientRoom) {
   const leader = room.players
     .filter((player) => player.stack > 0)
     .sort((a, b) => b.stack - a.stack)[0];
-  turnInfo.replaceChildren();
-  const title = document.createElement("strong");
-  title.className = "bust-title";
-  title.textContent = "You’re out";
-  turnInfo.append(title);
-  if (leader) {
-    const detail = document.createElement("span");
-    detail.className = "bust-detail";
-    detail.textContent = `${leader.name} leads with ${formatAmount(leader.stack, leader.stackCents)}`;
-    turnInfo.append(detail);
-  }
-  turnInfo.classList.add("bust-message");
+  renderBustMessage(
+    "You’re out",
+    leader ? `${leader.name} leads with ${formatAmount(leader.stack, leader.stackCents)}` : "",
+  );
   const startingStack = typeof HoldemEngine?.STARTING_STACK === "number" ? HoldemEngine.STARTING_STACK : 1000;
   addButton(
     `Rebuy ${formatAmount(startingStack, startingStack)}`,
     "game:rebuy",
     "",
     keybindLabel(keybinds.rebuy),
-  );
+  ).setAttribute("data-bust-action", "");
   if (room.canRestartGame) {
-    addButton("Restart", "game:restart", "secondary", keybindLabel(keybinds.restart));
+    const restart = textActionLink(
+      "Restart",
+      () => emitWithAck("game:restart", {}),
+      keybindLabel(keybinds.restart),
+    );
+    restart.setAttribute("data-bust-restart", "");
+    appendActionLinks([restart], { below: true });
   }
 }
 
@@ -2038,10 +2079,11 @@ function addButton(label: string, eventName: string, className = "", shortcut = 
 }
 
 /** Secondary action as a compact text link — never a third button in the row. */
-function textActionLink(label: string, onClick: () => void) {
+function textActionLink(label: string, onClick: () => void, shortcut = "") {
   if (typeof HoldemUI !== "undefined" && HoldemUI.createButton) {
     return HoldemUI.createButton({
       label,
+      shortcut,
       className: "text-action-link",
       onClick: () => onClick(),
     });
@@ -2049,17 +2091,19 @@ function textActionLink(label: string, onClick: () => void) {
   const button = document.createElement("button");
   button.type = "button";
   button.className = "text-action-link";
-  button.textContent = label;
+  setButtonLabel(button, label, shortcut);
   button.addEventListener("click", onClick);
   return button;
 }
 
-function appendActionLinks(links: HTMLElement[]) {
+/** Links sit above the buttons by default; `below` keeps them after the primary action. */
+function appendActionLinks(links: HTMLElement[], options: { below?: boolean } = {}) {
   if (!links.length) return;
   const row = document.createElement("div");
-  row.className = "action-links";
+  row.className = options.below ? "action-links action-links-below" : "action-links";
   row.replaceChildren(...links);
-  gameButtons.prepend(row);
+  if (options.below) gameButtons.append(row);
+  else gameButtons.prepend(row);
 }
 
 function addActionButton(label: string, payload: Record<string, unknown>, className = "", disabled = false) {
