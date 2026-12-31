@@ -4259,6 +4259,49 @@ body.hand-review-open .hand-review-verdict.is-idle {
   min-height: calc(var(--font-size-11) * 1.2 * 2);
   text-overflow: ellipsis;
 }
+/* Phones: the step label gets one full-width line under the nav row, which frees
+   enough height for the verdict explanation to wrap in full. */
+@media (max-width: 779px) {
+  /* Use the doubled gap around the empty spacer track and tighten the rest, so a
+     two-line explanation fits above Try again. */
+  body.hand-review-open:not(.hand-review-retrying) .control-panel > .hand-review-chrome {
+    top: calc(var(--space-8) * -1);
+    gap: var(--space-2);
+  }
+  .hand-review-nav {
+    display: grid;
+    grid-template-columns: auto auto minmax(0, 1fr) auto auto;
+    gap: var(--space-4) var(--space-6);
+  }
+  .hand-review-timeline-wrap {
+    display: contents;
+  }
+  .hand-review-step-label {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    display: block;
+    padding: 0;
+    line-height: var(--space-14);
+    min-height: var(--space-14);
+    white-space: nowrap;
+    -webkit-line-clamp: none;
+    line-clamp: none;
+    text-overflow: clip;
+  }
+  .hand-review-verdict {
+    gap: 0;
+  }
+  .hand-review-verdict-mark {
+    line-height: var(--space-20);
+  }
+  .hand-review-verdict-why {
+    min-height: auto;
+    line-height: var(--space-16);
+  }
+  .hand-review-verdict.is-context .hand-review-verdict-why {
+    line-height: var(--space-20);
+  }
+}
 /* Retry/continue/advance row: sits directly above nav. Same even split + gap as Fold/Call /
    Ready|Review (is-result). Idle collapses — slack absorbs the gap. */
 .hand-review-retry-bar {

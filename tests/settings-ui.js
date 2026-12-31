@@ -91,12 +91,6 @@ const boot = fs.readFileSync(path.join(__dirname, "../dist/public/app-boot.js"),
     menuBigBlindInput: $("#menuBigBlindInput"),
     isSpectatorView: () => false,
     isOfflineSession: () => false,
-    keybinds: { restart: "g" },
-    keybindLabel: (key) => (key ? String(key).toUpperCase() : ""),
-    setButtonLabel: (button, label, shortcut = "") => {
-      if (!button) return;
-      button.textContent = shortcut ? `${label} (${shortcut})` : label;
-    },
   };
   vm.runInNewContext(`${grab("syncHostMenuSection")}\n${grab("syncBlindPanel")}\nthis.sync = syncHostMenuSection;`, context);
   const hostState = {

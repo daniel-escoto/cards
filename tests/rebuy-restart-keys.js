@@ -44,10 +44,10 @@ assert.match(
 );
 
 const bootSrc = fs.readFileSync(path.join(__dirname, "../public/app-boot.ts"), "utf8");
-assert.match(
+assert.doesNotMatch(
   bootSrc,
-  /setButtonLabel\(restartGameBtn,\s*"Restart",\s*keybindLabel\(keybinds\.restart\)\)/,
-  "menu Restart shows G badge when available",
+  /setButtonLabel\(restartGameBtn,[^;]*keybinds\.restart/,
+  "menu Restart has no G badge: the shortcut only works on the bust panel",
 );
 
 // Keydown: only when available; ignore while typing; emit the right events.
@@ -56,8 +56,24 @@ assert.match(
   const listener = source.slice(source.indexOf('document.addEventListener("keydown",'));
   const messages = [];
   let handler;
+  // Stand-in for the Restart link on the bust panel (null = not rendered).
+  let restartControl = null;
+  const makeRestartControl = (overrides = {}) => ({
+    disabled: false,
+    rects: 1,
+    visibility: "visible",
+    getAttribute: () => null,
+    getClientRects() {
+      return { length: this.rects };
+    },
+    click: () => context.emitWithAck("game:restart", {}),
+    ...overrides,
+  });
   const context = {
+    getComputedStyle: (el) => ({ visibility: el.visibility }),
     document: {
+      querySelector: (selector) =>
+        selector === "#gameButtons [data-bust-restart]" ? restartControl : null,
       addEventListener: (_name, callback) => {
         handler = callback;
       },
@@ -127,6 +143,38 @@ assert.match(
   press("g");
   assert.equal(messages.length, 0, "G ignored in lobby");
 
+  // Host between normal hands or mid-hand: canRestartGame alone never restarts.
+  for (const phase of ["complete", "preflop", "flop", "turn", "river", "showdown"]) {
+    context.state.phase = phase;
+    context.state.isYourTurn = phase === "flop";
+    assert.equal(press("g"), false, `G ignored in ${phase}`);
+    assert.equal(messages.length, 0, `G does nothing in ${phase}`);
+    // Even a stale control in the DOM is not enough without the busted state.
+    restartControl = makeRestartControl();
+    assert.equal(press("g"), false, `G ignored in ${phase} with a stale control`);
+    assert.equal(messages.length, 0, `G does nothing in ${phase} with a stale control`);
+    restartControl = null;
+  }
+  context.state.isYourTurn = false;
+  context.state.phase = "complete";
+
+  // Busted, but the control is missing, disabled, or hidden.
+  context.state.canRebuy = true;
+  for (const control of [
+    null,
+    makeRestartControl({ disabled: true }),
+    makeRestartControl({ getAttribute: () => "true" }),
+    makeRestartControl({ rects: 0 }),
+    makeRestartControl({ visibility: "hidden" }),
+  ]) {
+    restartControl = control;
+    assert.equal(press("g"), false, "G needs a visible, enabled Restart control");
+    assert.equal(messages.length, 0);
+  }
+
+  restartControl = makeRestartControl();
+  context.state.phase = "lobby";
+  assert.equal(press("g"), false, "G ignored in lobby even with the control");
   context.state.phase = "complete";
   assert.equal(press("g"), true);
   assert.equal(messages.pop().event, "game:restart");

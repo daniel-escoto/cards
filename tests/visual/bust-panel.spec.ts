@@ -143,8 +143,46 @@ for (const vp of VIEWPORTS) {
       await restart.click();
       await expect.poll(phase).toBe("lobby");
 
-      await bustHero(page);
+      // G is inert outside the busted panel, in a hand and between normal hands.
+      await page.evaluate(() => {
+        const w = window as unknown as AnyRecord;
+        const room = w.practiceSession.getRoom();
+        clearTimeout(room.botTimer);
+        room.botTimer = null;
+        w.restartCalls = 0;
+        const handle = w.practiceSession.handle;
+        w.practiceSession.handle = (event: string, payload: unknown) => {
+          if (event === "game:restart") w.restartCalls += 1;
+          return handle(event, payload);
+        };
+      });
+      const restartCalls = () =>
+        page.evaluate(() => (window as unknown as AnyRecord).restartCalls);
+      await patchState(page, { canRestartGame: true });
       await page.keyboard.press("g");
+      await page.evaluate(() => {
+        const session = (window as unknown as AnyRecord).practiceSession;
+        const room = session.getRoom();
+        room.phase = "complete";
+        room.status = "complete";
+        room.turn = null;
+        session.publish();
+      });
+      expect(await phase()).toBe("complete");
+      expect(
+        await page.evaluate(() => (window as unknown as AnyRecord).state.canRestartGame),
+      ).toBe(true);
+      await page.keyboard.press("g");
+      expect(await restartCalls()).toBe(0);
+      expect(await phase()).toBe("complete");
+
+      await bustHero(page);
+      await restart.evaluate((el: HTMLButtonElement) => (el.disabled = true));
+      await page.keyboard.press("g");
+      expect(await restartCalls()).toBe(0);
+      await restart.evaluate((el: HTMLButtonElement) => (el.disabled = false));
+      await page.keyboard.press("g");
+      expect(await restartCalls()).toBe(1);
       await expect.poll(phase).toBe("lobby");
       await expect(panel).not.toHaveClass(/is-busted/);
     });

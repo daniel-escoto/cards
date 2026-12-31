@@ -1785,16 +1785,13 @@ function renderBustPanel(room: ClientRoom) {
     keybindLabel(keybinds.rebuy),
   ).setAttribute("data-bust-action", "");
   if (room.canRestartGame) {
-    appendActionLinks(
-      [
-        textActionLink(
-          "Restart",
-          () => emitWithAck("game:restart", {}),
-          keybindLabel(keybinds.restart),
-        ),
-      ],
-      { below: true },
+    const restart = textActionLink(
+      "Restart",
+      () => emitWithAck("game:restart", {}),
+      keybindLabel(keybinds.restart),
     );
+    restart.setAttribute("data-bust-restart", "");
+    appendActionLinks([restart], { below: true });
   }
 }
 
