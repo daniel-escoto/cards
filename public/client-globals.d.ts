@@ -890,6 +890,7 @@ declare global {
   var cashOutBtn: HTMLButtonElement;
   var moneyNote: HTMLElement | null;
   var potValue: HTMLElement;
+  var bustResultChip: HTMLElement | null;
   var levelClock: HTMLElement | null;
   var levelClockLabel: HTMLElement | null;
   var levelClockValue: HTMLElement | null;
@@ -1094,6 +1095,17 @@ declare global {
   ): boolean;
   function renderMoneyBuyInCta(room: ClientRoom): void;
   function renderBustPanel(room: ClientRoom): void;
+  function hasBustLastHand(room: ClientRoom | null | undefined): boolean;
+  function syncBustResultChip(room: ClientRoom): void;
+  function makeBustSummary(titleText: string, detailText: string): HTMLElement;
+  function renderBustMessageIntoTurnInfo(titleText: string, detailText: string): void;
+  function mountBustBlock(summary: HTMLElement, actionButtons: HTMLElement[]): void;
+  function makeBustActionButton(
+    label: string,
+    eventName: string,
+    className?: string,
+    shortcut?: string,
+  ): HTMLButtonElement;
   function dealerChipMarkup(player: ClientPlayer): string;
   function blindChipMarkup(player: ClientPlayer): string;
   function seatChipMarkup(player: ClientPlayer): string;

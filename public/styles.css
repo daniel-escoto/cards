@@ -3708,6 +3708,12 @@ body.hand-review-open .hand-row .table-meta {
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
 }
+/* Author display:grid above would otherwise keep [hidden] chips in layout. */
+.hand-row .table-meta .pot-chip[hidden],
+.hand-row .table-meta .level-chip[hidden],
+.hand-row .table-meta div[hidden] {
+  display: none !important;
+}
 
 .hand-row .table-meta .level-chip {
   min-width: 5.25em;
@@ -5214,13 +5220,70 @@ body.hand-review-open .hand-review-retry-bar.is-idle {
   }
 }
 
-/* Busted / buy-back between hands: keep the in-hand footprint (hidden hand + bet
-   tracks size the panel). One left-aligned block (title, detail, action row) is
-   vertically centered so leftover space splits above and below — no single hole
-   between the detail line and the buttons. Gap inside the block matches the panel
-   row gap (text → buttons). */
+/* Busted / buy-back between hands: keep the in-hand footprint.
+   With last-hand data (.is-busted-hand): hole cards + result chip up top, prompt +
+   actions on the normal tracks (same as an in-hand turn).
+   No last-hand data (.is-busted-idle): center the left-aligned title+actions block. */
 .control-panel.is-busted > .winner-list {
   display: none;
+}
+/* Last-hand fill: side-by-side actions like Fold/Call on the live button track. */
+.control-panel.is-busted-hand > .game-buttons > button {
+  flex: 1 1 0;
+  min-width: 0;
+}
+/* Keep title + detail on the reserved single prompt line (no panel grow). */
+.control-panel.is-busted-hand > .turn-info.bust-message {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: baseline;
+  gap: var(--space-6);
+  min-width: 0;
+  overflow: hidden;
+}
+.control-panel.is-busted-hand > .turn-info.bust-message .bust-title {
+  flex: 0 0 auto;
+  font-size: var(--font-size-15);
+  font-weight: 750;
+  letter-spacing: -0.01em;
+}
+.control-panel.is-busted-hand > .turn-info.bust-message .bust-detail {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--font-size-13);
+}
+/* Compact last-hand result in the pot chip slot — same label/strong footprint as Pot. */
+.hand-row .table-meta .bust-result-chip {
+  max-width: min(14rem, 52vw);
+  justify-items: end;
+  text-align: right;
+  pointer-events: none;
+}
+.hand-row .table-meta .bust-result-chip .bust-result-how {
+  color: var(--muted);
+  font-size: var(--font-size-10);
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+.hand-row .table-meta .bust-result-chip .bust-result-head {
+  color: var(--text);
+  font-size: var(--font-size-14);
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  font-variant-numeric: tabular-nums;
+  text-transform: none;
+}
+.hand-row .table-meta .bust-result-chip .bust-result-head .seat-name {
+  display: inline;
+  color: color-mix(in srgb, var(--player-color, var(--text)) 72%, var(--text));
+  font-size: inherit;
+  font-weight: 850;
+  letter-spacing: inherit;
+  text-transform: none;
 }
 .control-panel.is-busted-idle > .hand-row,
 .control-panel.is-busted-idle > .turn-info {

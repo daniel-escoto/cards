@@ -112,6 +112,7 @@ var cashInBtn = document.querySelector("#cashInBtn") as HTMLButtonElement;
 var cashOutBtn = document.querySelector("#cashOutBtn") as HTMLButtonElement;
 var moneyNote = document.querySelector(".money-note") as HTMLElement;
 var potValue = document.querySelector("#potValue") as HTMLElement;
+var bustResultChip = document.querySelector("#bustResultChip") as HTMLElement | null;
 var levelClock = document.querySelector("#levelClock") as HTMLElement | null;
 var levelClockLabel = document.querySelector("#levelClockLabel") as HTMLElement | null;
 var levelClockValue = document.querySelector("#levelClockValue") as HTMLElement | null;
