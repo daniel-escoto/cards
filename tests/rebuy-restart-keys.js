@@ -29,12 +29,12 @@ assert.match(restartDef.label, /restart/i);
 const tableSrc = fs.readFileSync(path.join(__dirname, "../public/app-table.ts"), "utf8");
 assert.match(
   tableSrc,
-  /addButton\(\s*`Rebuy[\s\S]*?keybindLabel\(keybinds\.rebuy\)/,
+  /makeBustActionButton\(\s*`Rebuy[\s\S]*?keybindLabel\(keybinds\.rebuy\)/,
   "bust-panel Rebuy shows Y badge",
 );
 assert.match(
   tableSrc,
-  /addButton\(\s*"Restart",\s*"game:restart",\s*"secondary",\s*keybindLabel\(keybinds\.restart\)/,
+  /makeBustActionButton\(\s*"Restart",\s*"game:restart",\s*"secondary",\s*keybindLabel\(keybinds\.restart\)/,
   "bust-panel Restart shows G badge",
 );
 assert.match(

@@ -1729,7 +1729,6 @@ function shouldOfferMoneyBuyIn(
 
 function renderMoneyBuyInCta(room: ClientRoom) {
   setBetControlsReserved(true);
-  renderBustMessage("Out of chips", "Buy back in to play the next hand");
   const buyInCents = Math.max(0, Math.round(Number(room.buyInCents) || 0));
   const amount =
     typeof formatMoneyCompact === "function"
@@ -1747,27 +1746,78 @@ function renderMoneyBuyInCta(room: ClientRoom) {
     emitWithAck("money:cashIn", { amountCents: buyInCents });
   });
   button.setAttribute("data-bust-action", "");
+  const betweenHands = ["lobby", "complete", "gameover"].includes(room.phase);
+  if (betweenHands) {
+    // Same vertically centered block as the busted panel (title · detail · action).
+    mountBustBlock(
+      makeBustSummary("Out of chips", "Buy back in to play the next hand"),
+      [button],
+    );
+    return;
+  }
+  // Mid-hand: keep the pot / board in the hand-row; prompt + Buy in use the live tracks.
+  renderBustMessageIntoTurnInfo("Out of chips", "Buy back in to play the next hand");
   gameButtons.appendChild(button);
 }
 
-/**
- * Title plus one supporting line in the turn-info prompt track — same left-aligned
- * slot as Call/Check prompts. Shared by the Rebuy and money Buy in panels.
- */
-function renderBustMessage(titleText: string, detailText: string) {
-  turnInfo.replaceChildren();
-  turnInfo.classList.remove("showdown-message");
+/** Title + detail for the busted / buy-back block (left-aligned, not centered). */
+function makeBustSummary(titleText: string, detailText: string) {
+  const summary = document.createElement("div");
+  summary.className = "bust-summary";
   const title = document.createElement("strong");
   title.className = "bust-title";
   title.textContent = titleText;
-  turnInfo.append(title);
+  summary.append(title);
   if (detailText) {
     const detail = document.createElement("span");
     detail.className = "bust-detail";
     detail.textContent = detailText;
-    turnInfo.append(detail);
+    summary.append(detail);
   }
+  return summary;
+}
+
+/**
+ * Title plus one supporting line in the turn-info prompt track — mid-hand buy-in only.
+ */
+function renderBustMessageIntoTurnInfo(titleText: string, detailText: string) {
+  turnInfo.replaceChildren();
+  turnInfo.classList.remove("showdown-message");
+  const summary = makeBustSummary(titleText, detailText);
+  // Flatten into turnInfo so bust-message styles apply (same look as the block summary).
+  turnInfo.append(...Array.from(summary.childNodes));
   turnInfo.classList.add("bust-message");
+}
+
+/**
+ * One left-aligned block (title, detail, action row) for between-hands busted / buy-back.
+ * CSS vertically centers it in the in-hand footprint; gap matches the panel row gap.
+ */
+function mountBustBlock(summary: HTMLElement, actionButtons: HTMLElement[]) {
+  turnInfo.replaceChildren();
+  turnInfo.classList.remove("bust-message", "showdown-message");
+  const block = document.createElement("div");
+  block.className = "bust-block";
+  block.setAttribute("data-bust-action", "");
+  const actions = document.createElement("div");
+  actions.className = "bust-actions";
+  actions.append(...actionButtons);
+  block.append(summary, actions);
+  gameButtons.appendChild(block);
+}
+
+/** Action button for the busted block (not yet mounted — caller appends). */
+function makeBustActionButton(
+  label: string,
+  eventName: string,
+  className = "",
+  shortcut = "",
+) {
+  const button = document.createElement("button");
+  if (className) button.className = className;
+  setButtonLabel(button, label, shortcut);
+  button.addEventListener("click", () => emitWithAck(eventName, {}));
+  return button;
 }
 
 /** Every human is out of chips while CPUs play on: offer Rebuy / Restart instead of a dead table. */
@@ -1775,25 +1825,32 @@ function renderBustPanel(room: ClientRoom) {
   const leader = room.players
     .filter((player) => player.stack > 0)
     .sort((a, b) => b.stack - a.stack)[0];
-  renderBustMessage(
-    "You’re out",
-    leader ? `${leader.name} leads with ${formatAmount(leader.stack, leader.stackCents)}` : "",
-  );
   const startingStack = typeof HoldemEngine?.STARTING_STACK === "number" ? HoldemEngine.STARTING_STACK : 1000;
-  addButton(
-    `Rebuy ${formatAmount(startingStack, startingStack)}`,
-    "game:rebuy",
-    "",
-    keybindLabel(keybinds.rebuy),
-  ).setAttribute("data-bust-action", "");
+  const actions = [
+    makeBustActionButton(
+      `Rebuy ${formatAmount(startingStack, startingStack)}`,
+      "game:rebuy",
+      "",
+      keybindLabel(keybinds.rebuy),
+    ),
+  ];
   if (room.canRestartGame) {
-    addButton(
+    const restart = makeBustActionButton(
       "Restart",
       "game:restart",
       "secondary",
       keybindLabel(keybinds.restart),
-    ).setAttribute("data-bust-restart", "");
+    );
+    restart.setAttribute("data-bust-restart", "");
+    actions.push(restart);
   }
+  mountBustBlock(
+    makeBustSummary(
+      "You’re out",
+      leader ? `${leader.name} leads with ${formatAmount(leader.stack, leader.stackCents)}` : "",
+    ),
+    actions,
+  );
 }
 
 /**

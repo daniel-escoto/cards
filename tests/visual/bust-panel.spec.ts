@@ -61,11 +61,18 @@ for (const vp of VIEWPORTS) {
   test.describe(`bust panel ${vp.name}`, () => {
     test.use({ viewport: { width: vp.width, height: vp.height } });
 
-    test("keeps the in-hand footprint with left-aligned prompt and actions", async ({ page }) => {
+    test("centers a tight left-aligned block in the in-hand footprint", async ({ page }) => {
       await openOfflineTable(page);
       const panel = page.locator("#tableView .control-panel");
       await forceTableState(page, "in-hand-on-turn");
       const inHand = (await panel.boundingBox())!;
+      // Live prompt → action gap (same spacing the bust block must use).
+      const inHandTextToButtonGap = await page.evaluate(() => {
+        const root = document.querySelector("#tableView .control-panel")!;
+        const turn = root.querySelector("#turnInfo")!;
+        const buttons = root.querySelector("#gameButtons")!;
+        return buttons.getBoundingClientRect().top - turn.getBoundingClientRect().bottom;
+      });
 
       for (const scene of ["busted", "money-buy-in"] as const) {
         await forceTableState(page, scene);
@@ -76,18 +83,39 @@ for (const vp of VIEWPORTS) {
         await expect(page.locator("#community .card.back")).toHaveCount(5);
         // No pot chip when nothing is in play.
         await expect(page.locator("#tableView .hand-row .pot-chip")).toBeHidden();
-        // Title lives in the prompt track; actions are real buttons in one row.
-        await expect(page.locator("#tableView #turnInfo .bust-title")).toBeVisible();
-        const buttons = page.locator("#tableView #gameButtons > button");
+
+        const block = page.locator("#tableView .bust-block");
+        await expect(block).toBeVisible();
+        await expect(page.locator("#tableView .bust-title")).toBeVisible();
+        const buttons = page.locator("#tableView .bust-actions > button");
         await expect(buttons).toHaveCount(scene === "busted" ? 2 : 1);
 
         const box = (await panel.boundingBox())!;
         expect(Math.abs(box.height - inHand.height)).toBeLessThanOrEqual(2);
-        const title = (await page.locator("#tableView #turnInfo .bust-title").boundingBox())!;
-        // Title sits near the top of the panel — no empty hole-card band above it.
-        expect(title.y - box.y).toBeLessThanOrEqual(24);
+
+        const layout = await page.evaluate(() => {
+          const root = document.querySelector("#tableView .control-panel")!;
+          const bust = root.querySelector(".bust-block")!;
+          const detail =
+            root.querySelector(".bust-detail") || root.querySelector(".bust-title")!;
+          const actions = root.querySelector(".bust-actions")!;
+          const title = root.querySelector(".bust-title")!;
+          const rootBox = root.getBoundingClientRect();
+          const blockBox = bust.getBoundingClientRect();
+          return {
+            above: blockBox.top - rootBox.top,
+            below: rootBox.bottom - blockBox.bottom,
+            textToButton: actions.getBoundingClientRect().top - detail.getBoundingClientRect().bottom,
+            titleLeft: title.getBoundingClientRect().left - rootBox.left,
+          };
+        });
+        // Leftover space splits evenly above and below the block.
+        expect(Math.abs(layout.above - layout.below)).toBeLessThanOrEqual(4);
+        expect(layout.above).toBeGreaterThan(8);
+        // Title → buttons gap matches the live in-hand prompt → action gap.
+        expect(Math.abs(layout.textToButton - inHandTextToButtonGap)).toBeLessThanOrEqual(2);
         // Left-aligned like the rest of the game's panel text (not centered).
-        expect(title.x - box.x).toBeLessThanOrEqual(24);
+        expect(layout.titleLeft).toBeLessThanOrEqual(24);
       }
 
       // Leftover winner line stays out of the busted panel; rabbit slots work.
@@ -118,17 +146,18 @@ for (const vp of VIEWPORTS) {
       await expect(panel).not.toHaveClass(/is-busted-idle/);
       await expect(page.locator("#community .card")).toHaveCount(5);
       await expect(page.locator("#tableView .hand-row .pot-chip")).toBeVisible();
+      await expect(page.locator("#tableView #turnInfo .bust-title")).toHaveText("Out of chips");
     });
 
     test("Rebuy and Restart work by click and by shortcut", async ({ page }) => {
       await openBustedPractice(page);
       const panel = page.locator("#tableView .control-panel");
-      const rebuy = page.locator("#tableView #gameButtons > button").nth(0);
-      const restart = page.locator("#tableView #gameButtons > button").nth(1);
+      const rebuy = page.locator("#tableView .bust-actions > button").nth(0);
+      const restart = page.locator("#tableView .bust-actions > button").nth(1);
       const phase = () => page.evaluate(() => (window as unknown as AnyRecord).state.phase);
 
-      await expect(page.locator("#tableView #turnInfo .bust-title")).toHaveText("You’re out");
-      await expect(page.locator("#tableView #turnInfo .bust-detail")).toContainText("leads with 2000");
+      await expect(page.locator("#tableView .bust-title")).toHaveText("You’re out");
+      await expect(page.locator("#tableView .bust-detail")).toContainText("leads with 2000");
       const rebuyBox = (await rebuy.boundingBox())!;
       const restartBox = (await restart.boundingBox())!;
       // Side by side in one action row (not a text link under Rebuy).

@@ -2764,17 +2764,6 @@ button.menu-player-row:not(:disabled):hover {
   display: grid;
   gap: var(--space-4);
 }
-.turn-info.bust-message .bust-title {
-  color: var(--text);
-  font-size: var(--font-size-18);
-  font-weight: 800;
-  letter-spacing: -0.02em;
-}
-.turn-info.bust-message .bust-detail {
-  color: var(--muted);
-  font-size: var(--font-size-13);
-  font-weight: 500;
-}
 
 .pill {
   flex: 0 0 auto;
@@ -5225,19 +5214,86 @@ body.hand-review-open .hand-review-retry-bar.is-idle {
   }
 }
 
-/* Busted / buy-back: same in-hand tracks and left-aligned prompt + action row as
-   the live table. Hide leftover winner lines. Between hands the pot chip is already
-   gone — keep the hole-card band’s height (invisible) so the panel matches in-hand,
-   and park the title at the top of that band so there is no blank gap above it.
-   Buttons stay on their natural row. */
+/* Busted / buy-back between hands: keep the in-hand footprint (hidden hand + bet
+   tracks size the panel). One left-aligned block (title, detail, action row) is
+   vertically centered so leftover space splits above and below — no single hole
+   between the detail line and the buttons. Gap inside the block matches the panel
+   row gap (text → buttons). */
 .control-panel.is-busted > .winner-list {
   display: none;
 }
-.control-panel.is-busted-idle > .hand-row {
+.control-panel.is-busted-idle > .hand-row,
+.control-panel.is-busted-idle > .turn-info {
   visibility: hidden;
   pointer-events: none;
 }
-.control-panel.is-busted-idle > .turn-info {
-  grid-row: 1;
-  align-self: start;
+/* Stub the button track so height still matches when .game-buttons spans. */
+.control-panel.is-busted-idle::before {
+  content: "";
+  grid-column: 1;
+  grid-row: 4;
+  height: var(--cp-action-btn-h);
+}
+.control-panel.is-busted-idle > .game-buttons {
+  grid-row: 1 / 6;
+  align-self: stretch;
+  justify-self: stretch;
+  /* Never size the tracks: the reserved live controls do. */
+  contain: size;
+  display: flex;
+  flex-direction: column;
+  flex-wrap: nowrap;
+  align-items: stretch;
+  justify-content: center;
+  gap: 0;
+}
+.bust-block {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  /* Same as .control-panel gap at this breakpoint (prompt → buttons). */
+  gap: var(--space-12);
+  width: 100%;
+}
+.bust-summary {
+  display: grid;
+  gap: var(--space-4);
+  text-align: left;
+}
+.bust-summary .bust-title,
+.turn-info.bust-message .bust-title {
+  color: var(--text);
+  font-size: var(--font-size-18);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+.bust-summary .bust-detail,
+.turn-info.bust-message .bust-detail {
+  color: var(--muted);
+  font-size: var(--font-size-13);
+  font-weight: 500;
+}
+.bust-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-10);
+  width: 100%;
+}
+.bust-actions > button {
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: var(--cp-action-btn-h);
+}
+@media (max-width: 779px) {
+  .bust-block {
+    gap: var(--space-8);
+  }
+  .bust-actions {
+    gap: var(--space-8);
+  }
+}
+@media (min-width: 1040px) {
+  .bust-block {
+    gap: var(--space-16);
+  }
 }
