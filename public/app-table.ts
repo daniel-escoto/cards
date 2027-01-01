@@ -477,8 +477,9 @@ function syncBustResultChip(room: ClientRoom) {
   const showResult =
     noHandRunning && bustOrBuyIn && hasBustLastHand(room) && (room.winners || []).length > 0;
   if (potChip) {
-    potChip.hidden =
-      (noHandRunning && bustOrBuyIn && !(Number(room.pot) > 0)) || showResult;
+    // Between hands: hide an empty pot (same as #108 busted panel) so POT 0
+    // never leaves a blank chip above the result / Ready up row.
+    potChip.hidden = (noHandRunning && !(Number(room.pot) > 0)) || showResult;
   }
   if (!resultChip) return;
   if (!showResult) {

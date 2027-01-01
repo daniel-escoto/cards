@@ -161,7 +161,7 @@ for (const vp of LAYOUT_VIEWPORTS) {
       await page.waitForTimeout(80);
       const inHand = await panelMetrics(page);
 
-      // Post-hand Ready up (complete phase — full footprint, not compact lobby).
+      // Post-hand Ready up keeps last-hand hole cards (full footprint, not compact lobby).
       await page.evaluate(() => {
         const w = window as unknown as { state: Record<string, unknown>; render?: () => void };
         const room = { ...(w.state || {}) } as {
@@ -185,12 +185,15 @@ for (const vp of LAYOUT_VIEWPORTS) {
         room.turn = null;
         room.canReady = true;
         room.isReady = false;
-        room.winners = [];
+        room.winners = [
+          { playerId: "you", name: "Alex", hand: "Pair of Aces", amount: 120, amountCents: 0 },
+        ];
         room.community = [];
         room.players = (room.players || []).map((p) => ({
           ...p,
           bet: 0,
-          cards: [],
+          // Keep hero hole cards; clear everyone else (spectator-empty is a different case).
+          cards: p.isYou ? p.cards : [],
           folded: false,
           allIn: false,
           isTurn: false,
@@ -215,6 +218,23 @@ for (const vp of LAYOUT_VIEWPORTS) {
       expect(
         nearlyEqual(postHand.players!.y, inHand.players!.y, 2),
         "post-hand players y drifted",
+      ).toBe(true);
+
+      // Spectator / no hole cards: panel shrinks (no reserved empty hero band).
+      await page.evaluate(() => {
+        const w = window as unknown as { state: Record<string, unknown>; render?: () => void };
+        const room = { ...(w.state || {}) } as {
+          players: Array<Record<string, unknown>>;
+        };
+        room.players = (room.players || []).map((p) => ({ ...p, cards: [] }));
+        w.state = room;
+        if (typeof w.render === "function") w.render();
+      });
+      await page.waitForTimeout(80);
+      const noCards = await panelMetrics(page);
+      expect(
+        noCards.panel!.height + 2 < inHand.panel!.height,
+        `empty hero should shrink panel (${noCards.panel!.height} vs ${inHand.panel!.height})`,
       ).toBe(true);
     });
 

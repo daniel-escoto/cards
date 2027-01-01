@@ -392,7 +392,7 @@ export function forceTableState(
         ],
       };
     } else if (sceneName === "hand-end-offline") {
-      // Offline Practice: Ready up + Review hand (secondary).
+      // Offline Practice: Ready up; keep last-hand hole cards (no empty top band).
       room = {
         ...room,
         offline: true,
@@ -413,7 +413,7 @@ export function forceTableState(
           { rank: "2", suit: "♣", code: "2c", color: "black" },
         ],
         players: [
-          { ...you, stack: 1060, bet: 0, cards: [], ready: false },
+          { ...you, stack: 1060, bet: 0, ready: false },
           { ...bot1, stack: 940, bet: 0, cards: [], ready: true },
           { ...bot2, stack: 1000, bet: 0, folded: false, cards: [], ready: true },
         ],
@@ -500,7 +500,7 @@ export function forceTableState(
         ],
       };
     } else if (sceneName === "hand-end-online") {
-      // Online multi-human: Ready up + Show hand (same secondary slot as Review).
+      // Online multi-human: Ready up + Show hand; keep last-hand hole cards.
       room = {
         ...room,
         offline: false,
@@ -522,7 +522,7 @@ export function forceTableState(
           { rank: "2", suit: "♣", code: "2c", color: "black" },
         ],
         players: [
-          { ...you, stack: 1060, bet: 0, cards: [], ready: false, isBot: false },
+          { ...you, stack: 1060, bet: 0, ready: false, isBot: false },
           {
             ...bot1,
             id: "sam",
@@ -550,78 +550,10 @@ export function forceTableState(
 
     const win = window as unknown as {
       state: unknown;
-      lastHandReplay?: { steps: unknown[]; summary?: string } | null;
       render?: () => void;
       showScoreScreen?: (next: Record<string, unknown>) => void;
     };
     win.state = room;
-    if (sceneName === "hand-end-offline") {
-      // Stub a completed replay so Review hand mounts beside Ready up.
-      win.lastHandReplay = {
-        summary: "Solid hand",
-        best: 1,
-        fine: 0,
-        mistake: 0,
-        items: [],
-        steps: [
-          {
-            id: "hero",
-            index: 0,
-            label: "Your decision",
-            actorId: "you",
-            kind: "hero_decision",
-            isHeroDecision: true,
-            decision: {
-              id: "d1",
-              street: "preflop",
-              boardCodes: [],
-              heroCodes: ["As", "Ks"],
-              pot: 60,
-              toCall: 20,
-              currentBet: 40,
-              taken: "call",
-              raiseTo: null,
-              equity: 0.62,
-              potOdds: 0.25,
-              recommended: "call",
-              recommendedRaiseTo: null,
-              verdict: "best",
-              badge: "Best",
-              reason: "Need 25%, have ~62%. Call.",
-            },
-            table: {
-              street: "preflop",
-              pot: 60,
-              toCall: 20,
-              currentBet: 40,
-              boardCodes: [],
-              actingSeatId: "you",
-              winners: [],
-              seats: [],
-            },
-          },
-          {
-            id: "result",
-            index: 1,
-            label: "Result",
-            actorId: null,
-            kind: "result",
-            isHeroDecision: false,
-            decision: null,
-            table: {
-              street: "complete",
-              pot: 0,
-              toCall: 0,
-              currentBet: 0,
-              boardCodes: ["Qh", "Jh", "2c"],
-              actingSeatId: null,
-              winners: [{ playerId: "you", name: "Alex", amount: 120, hand: "Pair of Aces" }],
-              seats: [],
-            },
-          },
-        ],
-      };
-    }
     if (sceneName === "tournament-results" && typeof win.showScoreScreen === "function") {
       win.showScoreScreen(room);
       return;

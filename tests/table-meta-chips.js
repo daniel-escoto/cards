@@ -33,4 +33,22 @@ assert.match(
 assert.match(boot, /levelClock\.classList\.add\("hidden"\)[\s\S]*?levelClock\.hidden\s*=\s*true/);
 assert.match(boot, /levelClock\.classList\.remove\("hidden"\)[\s\S]*?levelClock\.hidden\s*=\s*false/);
 
+// Between hands: hide POT when the pot is 0 (not only on the busted path).
+const table = fs.readFileSync(path.join(__dirname, "../public/app-table.ts"), "utf8");
+assert.match(
+  table,
+  /potChip\.hidden\s*=\s*\(noHandRunning\s*&&\s*!\(Number\(room\.pot\)\s*>\s*0\)\)\s*\|\|\s*showResult/,
+  "between-hands pot chip must hide when pot is 0",
+);
+assert.match(
+  fs.readFileSync(path.join(__dirname, "../public/styles.css"), "utf8"),
+  /\.hero-hand:empty\s*\{\s*display:\s*none/,
+  "empty hero hand collapses (no reserved dead band for spectators)",
+);
+assert.doesNotMatch(
+  fs.readFileSync(path.join(__dirname, "../public/styles.css"), "utf8"),
+  /\.control-panel:not\(\.is-compact\) \.hero-hand:empty/,
+  "must not reserve an invisible hole-card band post-hand",
+);
+
 console.log("Table-meta chip hide checks passed.");
