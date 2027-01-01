@@ -2220,15 +2220,30 @@ button.menu-player-row:not(:disabled):hover {
   content: none;
 }
 
-/* Same <kbd> badge as Ready / Chart, parked under the first face-down slot. */
+/* Same <kbd> badge as Ready / Chart, parked under the first face-down slot.
+   Keep overflow visible so the badge is not clipped by the card / board row. */
+.community,
+.card.rabbit-facedown,
+.card.rabbit-hint {
+  overflow: visible;
+}
 .card.rabbit-hint .rabbit-shortcut {
   position: absolute;
-  left: 0;
+  left: 50%;
   top: calc(100% + var(--space-4));
+  transform: translateX(-50%);
   display: inline-flex;
   align-items: center;
   pointer-events: none;
-  z-index: 2;
+  z-index: 3;
+}
+/* Felt is dark green in both themes — high-contrast keycap (not muted panel kbd). */
+.card.rabbit-hint .rabbit-shortcut > kbd {
+  color: var(--color-raw-90);
+  border-color: var(--color-raw-93);
+  background: color-mix(in srgb, var(--color-raw-92) 78%, transparent);
+  /* Beat .card.back { color: transparent } if a theme omits kbd color. */
+  -webkit-text-fill-color: var(--color-raw-90);
 }
 
 .card.rabbit-first::after {
@@ -2242,6 +2257,7 @@ button.menu-player-row:not(:disabled):hover {
   letter-spacing: 0.02em;
   white-space: nowrap;
   pointer-events: none;
+  z-index: 1;
 }
 
 .card-corner {
@@ -3659,7 +3675,7 @@ button.has-shortcut > kbd,
 }
 
 /* Review close lives in the hand row (top-right with pot) — same corner as modal closes. */
-.hand-row .hand-review-close.icon-btn {
+.hand-row .hand-review-close.icon-btn:not([hidden]):not(.hidden) {
   flex: 0 0 auto;
   align-self: flex-start;
   pointer-events: auto;
@@ -3681,7 +3697,8 @@ button.has-shortcut > kbd,
   width: 16px;
   height: 16px;
 }
-.hand-row .hand-review-close[hidden] {
+.hand-row .hand-review-close[hidden],
+.hand-row .hand-review-close.hidden {
   display: none !important;
 }
 body.hand-review-open .hand-row .table-meta {
@@ -3693,9 +3710,9 @@ body.hand-review-open .hand-row .table-meta {
   gap: var(--space-6);
 }
 
-.hand-row .table-meta .pot-chip,
-.hand-row .table-meta .level-chip,
-.hand-row .table-meta div {
+.hand-row .table-meta .pot-chip:not([hidden]):not(.hidden),
+.hand-row .table-meta .level-chip:not([hidden]):not(.hidden),
+.hand-row .table-meta div:not([hidden]):not(.hidden) {
   height: auto;
   min-height: 0;
   display: grid;
@@ -3708,10 +3725,15 @@ body.hand-review-open .hand-row .table-meta {
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
 }
-/* Author display:grid above would otherwise keep [hidden] chips in layout. */
+/* Author display:grid must not keep inert chips in layout — cover both [hidden] and .hidden.
+   Empty bust-result shells stay gone even if a caller forgets to set hidden. */
 .hand-row .table-meta .pot-chip[hidden],
 .hand-row .table-meta .level-chip[hidden],
-.hand-row .table-meta div[hidden] {
+.hand-row .table-meta div[hidden],
+.hand-row .table-meta .pot-chip.hidden,
+.hand-row .table-meta .level-chip.hidden,
+.hand-row .table-meta div.hidden,
+.hand-row .table-meta .bust-result-chip:empty {
   display: none !important;
 }
 
