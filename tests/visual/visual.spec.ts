@@ -4,16 +4,13 @@ import {
   type Theme,
   gotoFresh,
   openOfflineTable,
-  openTrainer,
   forceTableState,
   openGameMenu,
-  openTrainerMenu,
-  forceTrainerScene,
 } from "./fixtures";
 
 /**
  * Lean visual coverage: actionable panels/menus plus a few high-churn
- * surfaces (showdown, off-turn, trainer-answered, welcome) at
+ * surfaces (showdown, off-turn, welcome) at
  * 375/1280 × light/dark. Element-cropped (not full page) to keep
  * total PNG size under ~1.5MB.
  */
@@ -64,157 +61,6 @@ async function shotUnion(page: Page, locators: Locator[], name: string) {
   });
 }
 
-async function forceHandReview(page: Page, kind: "mistake" | "result") {
-  await page.evaluate((scene) => {
-    const w = window as unknown as {
-      state: Record<string, unknown> | null;
-      lastHandReplay: unknown;
-      openHandReview?: () => void;
-      handReviewJumpToEnd?: () => void;
-    };
-
-    const decisionBest = {
-      id: "d1",
-      street: "preflop",
-      boardCodes: [],
-      heroCodes: ["As", "Ks"],
-      pot: 60,
-      toCall: 20,
-      currentBet: 40,
-      taken: "call",
-      raiseTo: null,
-      equity: 0.62,
-      potOdds: 0.25,
-      recommended: "call",
-      recommendedRaiseTo: null,
-      verdict: "best",
-      badge: "Best",
-      reason: "Need 25%, have ~62%. Call.",
-    };
-    const decisionMistake = {
-      ...decisionBest,
-      id: "d2",
-      taken: "raise",
-      raiseTo: 80,
-      recommended: "call",
-      verdict: "mistake",
-      badge: "Mistake",
-      reason: "Suited connector, fine call. Raise is too much.",
-    };
-
-    const seats = [
-      {
-        id: "you",
-        name: "Alex",
-        isHero: true,
-        isBot: false,
-        stack: 980,
-        bet: 20,
-        folded: false,
-        allIn: false,
-        dealer: true,
-        isSmallBlind: false,
-        isBigBlind: true,
-        isTurn: true,
-        holeCodes: scene === "mistake" ? ["8h", "7h"] : ["As", "Ks"],
-        lastAction: null,
-      },
-      {
-        id: "bot1",
-        name: "CPU 1",
-        isHero: false,
-        isBot: true,
-        stack: 960,
-        bet: 40,
-        folded: false,
-        allIn: false,
-        dealer: false,
-        isSmallBlind: true,
-        isBigBlind: false,
-        isTurn: false,
-        holeCodes: null,
-        lastAction: "Raises to 40",
-      },
-    ];
-
-    const table = {
-      street: "preflop",
-      pot: 60,
-      toCall: 20,
-      currentBet: 40,
-      minRaiseTo: 80,
-      boardCodes: [],
-      seats,
-      actingSeatId: "you",
-      winners: [],
-    };
-
-    const decision = scene === "mistake" ? decisionMistake : decisionBest;
-    const resultStep = {
-      id: "result",
-      index: 1,
-      label: "Alex wins",
-      actorId: null,
-      kind: "result",
-      isHeroDecision: false,
-      decision: null,
-      table: {
-        ...table,
-        street: "complete",
-        pot: 0,
-        toCall: 0,
-        currentBet: 0,
-        actingSeatId: null,
-        winners: [{ playerId: "you", name: "Alex", amount: 120, hand: "Pair of Aces" }],
-        seats: seats.map((s) => ({ ...s, bet: 0, isTurn: false })),
-      },
-    };
-
-    const heroStep = {
-      id: "hero",
-      index: 0,
-      label: scene === "mistake" ? "You raise 80" : "You call",
-      actorId: "you",
-      kind: "hero_decision",
-      isHeroDecision: true,
-      decision,
-      table,
-    };
-
-    w.lastHandReplay = {
-      steps: [heroStep, resultStep],
-      items: [decision],
-      best: scene === "mistake" ? 0 : 1,
-      fine: 0,
-      mistake: scene === "mistake" ? 1 : 0,
-      summary: scene === "mistake" ? "1 mistake" : "Solid hand",
-    };
-
-    if (!w.state) {
-      w.state = {
-        phase: "complete",
-        pot: 0,
-        players: [],
-        community: [],
-        winners: [],
-      };
-    }
-    if (typeof w.openHandReview === "function") w.openHandReview();
-    if (scene === "result" && typeof w.handReviewJumpToEnd === "function") {
-      w.handReviewJumpToEnd();
-    }
-  }, kind);
-  await page.waitForSelector("body.hand-review-open");
-}
-
-/** Start a retry so the Try again / Call row is visible for the mistake baseline. */
-async function startHandReviewRetry(page: Page) {
-  const tryBtn = page.locator(".hand-review-try-again, #handReviewRetryBar button").first();
-  if (await tryBtn.isVisible().catch(() => false)) {
-    await tryBtn.click();
-    await page.waitForSelector("body.hand-review-retrying", { timeout: 5000 }).catch(() => {});
-  }
-}
 
 for (const theme of THEMES) {
   for (const vp of VIEWPORTS) {
@@ -286,8 +132,8 @@ for (const theme of THEMES) {
         );
       });
 
-      // Hand-end panel: offline Review hand vs online Show hand (same secondary slot).
-      // 375 only — side-by-side comparison for the shared Ready + secondary row.
+      // Hand-end panel: offline Ready up vs online Ready + Show hand.
+      // 375 only — side-by-side comparison for the post-hand row.
       if (vp.name === "375") {
         test(`hand-end-offline`, async ({ page }) => {
           await openOfflineTable(page);
@@ -299,7 +145,10 @@ for (const theme of THEMES) {
                 "#tableView .control-panel.is-result .game-buttons > button",
               ),
             );
-            return buttons.some((btn) => /Review hand/i.test(btn.textContent || ""));
+            return (
+              buttons.some((btn) => /Ready up/i.test(btn.textContent || "")) &&
+              buttons.every((btn) => !/Review hand/i.test(btn.textContent || ""))
+            );
           });
           await stabilize(page);
           await shot(
@@ -395,61 +244,10 @@ for (const theme of THEMES) {
         await shot(page.locator("#scoreView .score-panel").first(), `${theme}-${vp.name}-tournament-results`);
       });
 
-      test(`hand-review-mistake`, async ({ page }) => {
-        await openOfflineTable(page);
-        await forceTableState(page, "lobby-waiting");
-        await forceHandReview(page, "mistake");
-        // Spoiler only — do not reveal the best move or why before Show answer / retry.
-        await page.locator(".hand-review-try-again").waitFor({ state: "visible", timeout: 5000 });
-        await expect(page.locator(".hand-review-verdict")).toContainText(/Mistake/);
-        await expect(page.locator(".hand-review-verdict-why")).toContainText(
-          /There was a better play here/,
-        );
-        await expect(page.locator(".hand-review-verdict")).not.toContainText(
-          /Raise is too much|Need \d+%|fine call|Suited connector/i,
-        );
-        await expect(page.locator("#handReviewStepLabel")).toContainText(/You raise 80/);
-        await stabilize(page);
-        await shot(page.locator("#tableView .control-panel"), `${theme}-${vp.name}-hand-review-mistake`);
-      });
 
-      test(`hand-review-retry`, async ({ page }) => {
-        await openOfflineTable(page);
-        await forceTableState(page, "lobby-waiting");
-        await forceHandReview(page, "mistake");
-        await startHandReviewRetry(page);
-        await stabilize(page);
-        await shot(page.locator("#tableView .control-panel"), `${theme}-${vp.name}-hand-review-retry`);
-      });
 
-      test(`hand-review-result`, async ({ page }) => {
-        await openOfflineTable(page);
-        await forceTableState(page, "lobby-waiting");
-        await forceHandReview(page, "result");
-        await stabilize(page);
-        await shot(page.locator("#tableView .control-panel"), `${theme}-${vp.name}-hand-review-result`);
-      });
 
-      test(`trainer-facing-raise`, async ({ page }) => {
-        await openTrainer(page);
-        await openTrainerMenu(page);
-        const facing = page.locator("#trainerDrillFacing");
-        if (!(await facing.isDisabled())) await facing.click();
-        await page.click("#trainerCloseMenuBtn");
-        await forceTrainerScene(page, "facing-raise");
-        await page.waitForSelector("#trainerFoldBtn, #trainerConfirmBtn", { timeout: 10000 });
-        await stabilize(page);
-        await shot(page.locator("#trainerControlPanel"), `${theme}-${vp.name}-trainer-facing-raise`);
-      });
 
-      test(`trainer-answered`, async ({ page }) => {
-        await openTrainer(page);
-        await forceTrainerScene(page, "answered");
-        await page.waitForSelector("#trainerNextBtn", { timeout: 10000 });
-        await page.waitForSelector("#trainerChartBtn", { timeout: 10000 });
-        await stabilize(page);
-        await shot(page.locator("#trainerControlPanel"), `${theme}-${vp.name}-trainer-answered`);
-      });
 
       test(`game-menu`, async ({ page }) => {
         await openOfflineTable(page);
@@ -459,12 +257,6 @@ for (const theme of THEMES) {
         await shot(page.locator("#gameMenuModal .modal-panel"), `${theme}-${vp.name}-game-menu`);
       });
 
-      test(`trainer-menu`, async ({ page }) => {
-        await openTrainer(page);
-        await openTrainerMenu(page);
-        await stabilize(page);
-        await shot(page.locator("#trainerMenuModal .modal-panel"), `${theme}-${vp.name}-trainer-menu`);
-      });
     });
   }
 }

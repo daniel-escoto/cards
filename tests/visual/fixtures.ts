@@ -39,17 +39,6 @@ export async function openOfflineTable(page: Page, name = "Alex") {
   await page.waitForSelector("#tableView:not(.hidden)", { timeout: 15000 });
 }
 
-export async function openTrainer(page: Page) {
-  await gotoFresh(page, "/");
-  await page.waitForSelector("#welcome");
-  const trainerBtn = page.locator("#trainerBtn, [data-open-trainer], a[href='/trainer']").first();
-  if (await trainerBtn.count()) {
-    await trainerBtn.click();
-  } else {
-    await page.goto("/trainer", { waitUntil: "networkidle" });
-  }
-  await page.waitForSelector("#trainerView:not(.hidden)", { timeout: 15000 });
-}
 
 /** Deterministic room snapshot for live-table screenshot scenes. */
 export function forceTableState(
@@ -403,11 +392,10 @@ export function forceTableState(
         ],
       };
     } else if (sceneName === "hand-end-offline") {
-      // Offline Practice: Ready up + Review hand (secondary).
+      // Offline Practice: Ready up; keep last-hand hole cards (no empty top band).
       room = {
         ...room,
         offline: true,
-        coachAvailable: true,
         phase: "complete",
         pot: 0,
         toCall: 0,
@@ -425,7 +413,7 @@ export function forceTableState(
           { rank: "2", suit: "♣", code: "2c", color: "black" },
         ],
         players: [
-          { ...you, stack: 1060, bet: 0, cards: [], ready: false },
+          { ...you, stack: 1060, bet: 0, ready: false },
           { ...bot1, stack: 940, bet: 0, cards: [], ready: true },
           { ...bot2, stack: 1000, bet: 0, folded: false, cards: [], ready: true },
         ],
@@ -447,7 +435,6 @@ export function forceTableState(
       room = {
         ...room,
         offline: !money,
-        coachAvailable: false,
         moneyMode: money,
         buyInCents: money ? 2500 : 0,
         chipValueCents: money ? 2.5 : 0,
@@ -513,11 +500,10 @@ export function forceTableState(
         ],
       };
     } else if (sceneName === "hand-end-online") {
-      // Online multi-human: Ready up + Show hand (same secondary slot as Review).
+      // Online multi-human: Ready up + Show hand; keep last-hand hole cards.
       room = {
         ...room,
         offline: false,
-        coachAvailable: false,
         phase: "complete",
         pot: 0,
         toCall: 0,
@@ -536,7 +522,7 @@ export function forceTableState(
           { rank: "2", suit: "♣", code: "2c", color: "black" },
         ],
         players: [
-          { ...you, stack: 1060, bet: 0, cards: [], ready: false, isBot: false },
+          { ...you, stack: 1060, bet: 0, ready: false, isBot: false },
           {
             ...bot1,
             id: "sam",
@@ -564,78 +550,10 @@ export function forceTableState(
 
     const win = window as unknown as {
       state: unknown;
-      lastHandReplay?: { steps: unknown[]; summary?: string } | null;
       render?: () => void;
       showScoreScreen?: (next: Record<string, unknown>) => void;
     };
     win.state = room;
-    if (sceneName === "hand-end-offline") {
-      // Stub a completed replay so Review hand mounts beside Ready up.
-      win.lastHandReplay = {
-        summary: "Solid hand",
-        best: 1,
-        fine: 0,
-        mistake: 0,
-        items: [],
-        steps: [
-          {
-            id: "hero",
-            index: 0,
-            label: "Your decision",
-            actorId: "you",
-            kind: "hero_decision",
-            isHeroDecision: true,
-            decision: {
-              id: "d1",
-              street: "preflop",
-              boardCodes: [],
-              heroCodes: ["As", "Ks"],
-              pot: 60,
-              toCall: 20,
-              currentBet: 40,
-              taken: "call",
-              raiseTo: null,
-              equity: 0.62,
-              potOdds: 0.25,
-              recommended: "call",
-              recommendedRaiseTo: null,
-              verdict: "best",
-              badge: "Best",
-              reason: "Need 25%, have ~62%. Call.",
-            },
-            table: {
-              street: "preflop",
-              pot: 60,
-              toCall: 20,
-              currentBet: 40,
-              boardCodes: [],
-              actingSeatId: "you",
-              winners: [],
-              seats: [],
-            },
-          },
-          {
-            id: "result",
-            index: 1,
-            label: "Result",
-            actorId: null,
-            kind: "result",
-            isHeroDecision: false,
-            decision: null,
-            table: {
-              street: "complete",
-              pot: 0,
-              toCall: 0,
-              currentBet: 0,
-              boardCodes: ["Qh", "Jh", "2c"],
-              actingSeatId: null,
-              winners: [{ playerId: "you", name: "Alex", amount: 120, hand: "Pair of Aces" }],
-              seats: [],
-            },
-          },
-        ],
-      };
-    }
     if (sceneName === "tournament-results" && typeof win.showScoreScreen === "function") {
       win.showScoreScreen(room);
       return;
@@ -704,7 +622,6 @@ export function forceCrowdedInHand(
     const room = {
       ...base,
       offline: Boolean(opts.offline),
-      coachAvailable: Boolean(opts.offline),
       phase: "preflop",
       status: "playing",
       pot: 30,
@@ -802,7 +719,6 @@ export function forceCrowdedShowdown(
     const room = {
       ...base,
       offline: opts.offline,
-      coachAvailable: opts.offline,
       phase: "showdown",
       status: "playing",
       pot: 420,
@@ -841,88 +757,4 @@ export async function openSettings(page: Page) {
   await page.waitForSelector("#menuSettingsView:not(.hidden)");
 }
 
-export async function openTrainerMenu(page: Page) {
-  await page.click("#trainerMenuBtn");
-  await page.waitForSelector("#trainerMenuModal:not(.hidden)");
-}
 
-/** Force a stable trainer spot via PreflopTrainerTest.forceSpot when available. */
-export async function forceTrainerScene(
-  page: Page,
-  scene: "question" | "answered" | "facing-raise",
-) {
-  await page.evaluate((sceneName) => {
-    const hook = (
-      window as unknown as {
-        PreflopTrainerTest?: { forceSpot?: (spot: Record<string, unknown>) => void };
-      }
-    ).PreflopTrainerTest?.forceSpot;
-    if (typeof hook !== "function") return;
-
-    if (sceneName === "facing-raise") {
-      hook({
-        kind: "facing",
-        tableSize: 6,
-        position: "BB",
-        openerPosition: "BTN",
-        callers: [],
-        cards: [
-          { rank: "A", suit: "♠", code: "As", color: "black" },
-          { rank: "K", suit: "♠", code: "Ks", color: "black" },
-        ],
-        handKey: "AKs",
-        standard: "call",
-        openTo: 60,
-        toCall: 40,
-        pot: 90,
-        minRaiseTo: 100,
-        maxRaiseTo: 1000,
-        raiseTo: 60,
-        answered: false,
-        chosen: null,
-        correct: null,
-        hintStep: 0,
-        whyOpen: false,
-        scored: false,
-      });
-      return;
-    }
-    if (sceneName === "answered") {
-      hook({
-        kind: "rfi",
-        tableSize: 6,
-        position: "BTN",
-        cards: [
-          { rank: "A", suit: "♠", code: "As", color: "black" },
-          { rank: "A", suit: "♥", code: "Ah", color: "red" },
-        ],
-        handKey: "AA",
-        standard: "raise",
-        answered: true,
-        chosen: "raise",
-        correct: true,
-        hintStep: 0,
-        whyOpen: false,
-        scored: true,
-      });
-      return;
-    }
-    hook({
-      kind: "rfi",
-      tableSize: 6,
-      position: "CO",
-      cards: [
-        { rank: "K", suit: "♠", code: "Ks", color: "black" },
-        { rank: "Q", suit: "♠", code: "Qs", color: "black" },
-      ],
-      handKey: "KQs",
-      standard: "raise",
-      answered: false,
-      chosen: null,
-      correct: null,
-      hintStep: 0,
-      whyOpen: false,
-      scored: false,
-    });
-  }, scene);
-}

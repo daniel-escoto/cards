@@ -208,47 +208,6 @@ shareGameBtn.addEventListener("click", showSharePanel);
 copyShareBtn.addEventListener("click", () => copyText(shareLink.value, copyShareBtn));
 closeInviteBtn?.addEventListener("click", showMenuMainView);
 closeInviteMenuBtn?.addEventListener("click", hideGameMenu);
-handReviewCloseBtn?.addEventListener("click", () => {
-  if (typeof hideHandReview === "function") hideHandReview();
-});
-handReviewStartBtn?.addEventListener("click", () => {
-  if (handReviewStartBtn?.disabled) return;
-  if (typeof handReviewJumpToStart === "function") handReviewJumpToStart();
-});
-handReviewPrevBtn?.addEventListener("click", () => {
-  if (handReviewPrevBtn?.disabled) return;
-  if (typeof handReviewStepBy === "function") handReviewStepBy(-1);
-});
-handReviewNextBtn?.addEventListener("click", () => {
-  if (handReviewNextBtn?.disabled) return;
-  if (typeof handReviewStepBy === "function") handReviewStepBy(1);
-});
-handReviewEndBtn?.addEventListener("click", () => {
-  if (handReviewEndBtn?.disabled) return;
-  if (typeof handReviewJumpToEnd === "function") handReviewJumpToEnd();
-});
-// Swipe on the chrome / felt for prev/next on phones.
-let handReviewSwipeX = 0;
-document.addEventListener(
-  "touchstart",
-  (event) => {
-    if (typeof handReviewActive === "undefined" || !handReviewActive) return;
-    handReviewSwipeX = event.changedTouches[0]?.clientX || 0;
-  },
-  { passive: true },
-);
-document.addEventListener(
-  "touchend",
-  (event) => {
-    if (typeof handReviewActive === "undefined" || !handReviewActive) return;
-    if (typeof handReviewRetryItem !== "undefined" && handReviewRetryItem) return;
-    const x = event.changedTouches[0]?.clientX || 0;
-    const dx = x - handReviewSwipeX;
-    if (Math.abs(dx) < 48) return;
-    if (typeof handReviewStepBy === "function") handReviewStepBy(dx < 0 ? 1 : -1);
-  },
-  { passive: true },
-);
 openSettingsBtn.addEventListener("click", showMenuSettingsView);
 closeSettingsBtn.addEventListener("click", showMenuMainView);
 closeSettingsMenuBtn.addEventListener("click", hideGameMenu);
@@ -430,101 +389,8 @@ document.addEventListener("keydown", (event) => {
   const typingTarget = (event.target as HTMLElement | null)?.matches?.(
     "input, select, textarea, [contenteditable]",
   );
-  if (event.key === "Escape" && typeof handReviewActive !== "undefined" && handReviewActive) {
-    if (typeof hideHandReview === "function") hideHandReview();
-    return;
-  }
   if (event.key === "Escape" && !gameMenuModal.classList.contains("hidden")) {
     hideGameMenu();
-    return;
-  }
-  if (typeof handReviewActive !== "undefined" && handReviewActive) {
-    if (typingTarget || event.metaKey || event.ctrlKey || event.altKey) return;
-    // In-spot retry: reuse live Fold/Call/Raise keybinds (same as the table).
-    if (typeof handReviewRetryItem !== "undefined" && handReviewRetryItem && state?.isYourTurn) {
-      if (
-        (matchesKeybind(event, "raiseUp") || matchesKeybind(event, "raiseDown")) &&
-        !betControls.classList.contains("is-reserved")
-      ) {
-        event.preventDefault();
-        changeRaise(matchesKeybind(event, "raiseUp") ? 1 : -1);
-        return;
-      }
-      if (event.repeat) return;
-      if (matchesKeybind(event, "fold") && state.toCall > 0) {
-        event.preventDefault();
-        emitWithAck("game:action", { type: "fold" });
-        return;
-      }
-      if (matchesKeybind(event, "call")) {
-        event.preventDefault();
-        if (mergePassiveConfirm) {
-          if (atPassiveDetent()) {
-            emitWithAck("game:action", { type: state.toCall > 0 ? "call" : "check" });
-          } else {
-            emitWithAck("game:action", { type: "raise", raiseTo: raiseState.value });
-          }
-        } else {
-          emitWithAck("game:action", { type: state.toCall > 0 ? "call" : "check" });
-        }
-        return;
-      }
-      if (matchesKeybind(event, "raise") && !betControls.classList.contains("is-reserved")) {
-        event.preventDefault();
-        if (mergePassiveConfirm) changeRaise(1);
-        else raiseActionBtn.click();
-        return;
-      }
-    }
-    if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
-      event.preventDefault();
-      if (typeof handReviewStepBy === "function") {
-        handReviewStepBy(event.key === "ArrowLeft" ? -1 : 1);
-      }
-      return;
-    }
-    if (event.key === "Home") {
-      event.preventDefault();
-      if (typeof handReviewJumpToStart === "function") handReviewJumpToStart();
-      return;
-    }
-    if (event.key === "End") {
-      event.preventDefault();
-      if (typeof handReviewJumpToEnd === "function") handReviewJumpToEnd();
-      return;
-    }
-    const reviewKey = event.key.length === 1 ? event.key.toLowerCase() : event.key;
-    if (reviewKey === "t" && !event.repeat) {
-      const tryBtn = document.querySelector(
-        "#handReviewRetryBar .hand-review-try-again",
-      ) as HTMLButtonElement | null;
-      if (tryBtn && !tryBtn.disabled) {
-        event.preventDefault();
-        tryBtn.click();
-      }
-      return;
-    }
-    if (reviewKey === "a" && !event.repeat) {
-      const showBtn = document.querySelector(
-        "#handReviewRetryBar .hand-review-show-answer",
-      ) as HTMLButtonElement | null;
-      if (showBtn && !showBtn.disabled) {
-        event.preventDefault();
-        showBtn.click();
-      }
-      return;
-    }
-    // Continue review after a retry answer (Enter) — same path as the link click.
-    if (event.key === "Enter" && !event.repeat) {
-      const contBtn = document.querySelector(
-        "#handReviewRetryBar:not(.is-idle) .hand-review-continue",
-      ) as HTMLButtonElement | null;
-      if (contBtn && !contBtn.disabled) {
-        event.preventDefault();
-        contBtn.click();
-      }
-      return;
-    }
     return;
   }
   if (
@@ -548,20 +414,6 @@ document.addEventListener("keydown", (event) => {
   if (matchesKeybind(event, "call") && state.canReady) {
     event.preventDefault();
     if (!event.repeat && !state.isReady) emitWithAck("game:ready", { ready: true });
-    return;
-  }
-  // Between hands only — never steals in-hand raise (R) or other bet keys.
-  // Menu no longer lists Review; V opens the post-hand button path only.
-  if (
-    matchesKeybind(event, "reviewHand") &&
-    state.canReady &&
-    !state.isYourTurn &&
-    typeof openHandReview === "function" &&
-    typeof hasReviewableCompletedHand === "function" &&
-    hasReviewableCompletedHand(state)
-  ) {
-    event.preventDefault();
-    if (!event.repeat) openHandReview();
     return;
   }
   if (

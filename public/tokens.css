@@ -34,17 +34,6 @@
   --btn-danger-outline-bg: var(--color-raw-7);
   --btn-danger-outline-bg-hover: var(--color-raw-5);
   --btn-danger-outline-ring: color-mix(in srgb, var(--btn-danger-outline-fg) 45%, var(--line));
-  /* Trainer chart (dark): muted green raise vs low-contrast neutral fold, AA text. */
-  --trainer-raise: #4caf82;
-  --trainer-chart-raise-bg: #1f4d3c;
-  --trainer-chart-raise-fg: #e4f5ec;
-  --trainer-chart-call-bg: #3a4550;
-  --trainer-chart-call-fg: #d7e0e6;
-  --trainer-chart-fold-bg: #1a2226;
-  --trainer-chart-fold-fg: #9aa6ab;
-  --trainer-chart-pair-raise-bg: #245744;
-  --trainer-chart-hand-ring: #d4b45a;
-  --trainer-chart-grid-gap: #0c1215;
   font-family: var(--ui-font);
   /* Spacing scale (padding / margin / gap). */
   --space-1: 1px;
@@ -285,16 +274,6 @@
   --btn-danger-outline-fg: #a83630;
   --btn-danger-outline-bg: var(--color-raw-9);
   --btn-danger-outline-bg-hover: var(--color-raw-10);
-  --trainer-raise: #2f8f6a;
-  --trainer-chart-raise-bg: #c8e6d7;
-  --trainer-chart-raise-fg: #123528;
-  --trainer-chart-call-bg: #d5dde4;
-  --trainer-chart-call-fg: #243039;
-  --trainer-chart-fold-bg: #e6e9e4;
-  --trainer-chart-fold-fg: #4f5b55;
-  --trainer-chart-pair-raise-bg: #b7dcc9;
-  --trainer-chart-hand-ring: #9a7418;
-  --trainer-chart-grid-gap: #ffffff;
 }
 
 :root[data-felt="navy"] {

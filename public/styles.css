@@ -130,6 +130,13 @@ button:disabled {
   background: var(--danger);
 }
 
+.clipboard-scratch {
+  position: fixed;
+  top: 0;
+  left: 0;
+  opacity: 0;
+}
+
 .app {
   width: min(1180px, 100%);
   min-height: 100vh;
@@ -155,7 +162,7 @@ body:has(#welcome:not(.hidden)) {
     linear-gradient(145deg, var(--color-raw-4) 0%, var(--bg) 68%);
 }
 
-/* Welcome stays narrow; Trainer uses the same .app width as Practice/table-view. */
+/* Welcome stays narrow; Practice/table-view use the game .app width. */
 body:has(#welcome:not(.hidden)) .app {
   width: min(720px, 100%);
   padding: var(--space-16);
@@ -500,446 +507,8 @@ label {
   background: var(--color-raw-32);
 }
 
-/* Trainer sits inside the join card — same width/spacing as Host/Join controls. */
-.join-panel .welcome-secondary-actions {
-  display: flex;
-  gap: var(--space-10);
-  margin: var(--space-4) 0 0;
-  padding-top: var(--space-14);
-  width: 100%;
-  border-top: 1px solid var(--welcome-panel-border);
-}
-
-.join-panel .welcome-secondary-actions > button {
-  flex: 1 1 0;
-  min-width: 0;
-  min-height: 48px;
-  border-radius: var(--radius-12);
-  color: var(--welcome-ink);
-  border: 1px solid var(--welcome-panel-border);
-  background: var(--color-raw-25);
-  font-family: var(--welcome-font);
-  font-size: var(--font-size-15);
-  font-weight: 700;
-}
-
-:root[data-theme="light"] .join-panel .welcome-secondary-actions > button {
-  background: var(--color-raw-32);
-}
-
-.join-panel .welcome-secondary-actions > button:not(:disabled):hover {
-  background: var(--color-raw-33);
-}
-
-:root[data-theme="light"] .join-panel .welcome-secondary-actions > button:not(:disabled):hover {
-  background: var(--color-raw-34);
-}
-
 .welcome .error {
   color: var(--color-raw-35);
-}
-
-/* —— Preflop Trainer (table-layout puzzle) —— */
-/* Reuses .table-view / .felt / .control-panel / .game-buttons via shared classes.
-   game-open-root + game-open lock the viewport the same way Practice does. */
-html.trainer-open-root {
-  /* game-open-root already sets height; keep alias for clarity/tests */
-}
-
-.trainer-view {
-  /* theme tokens live on :root */
-}
-
-#trainerAccuracy:empty,
-#trainerAccuracy.hidden {
-  display: none;
-}
-
-/* Trainer menu: same host-block + appearance-choices as Settings (shot clock / On-Off). */
-#trainerMenuModal .host-block + .host-block {
-  padding-top: var(--space-10);
-}
-
-#trainerMenuModal .appearance-choices.shot-clock-choices {
-  grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
-}
-
-.trainer-stats {
-  display: grid;
-  gap: var(--space-6);
-  margin: 0;
-  min-width: 0;
-}
-
-.trainer-stats-top {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: var(--space-6);
-}
-
-.trainer-stats-top .appearance-choice {
-  cursor: default;
-  pointer-events: none;
-  text-align: center;
-  font-size: var(--font-size-11);
-  font-weight: 700;
-  line-height: 1.25;
-}
-
-.trainer-stats-top .appearance-choice strong {
-  display: block;
-  color: var(--text);
-  font-size: var(--font-size-13);
-  font-weight: 800;
-  font-variant-numeric: tabular-nums;
-}
-
-.trainer-stats-top .appearance-choice span {
-  color: var(--muted);
-  font-size: var(--font-size-10);
-  font-weight: 750;
-  letter-spacing: 0.02em;
-}
-
-.trainer-pos-stats {
-  display: grid;
-  gap: var(--space-2);
-  min-width: 0;
-}
-
-.trainer-pos-label {
-  white-space: nowrap;
-}
-
-/* Trainer reuses the game's .coach-hint card; keep teaching copy readable on phones. */
-.trainer-view .coach-hint-reason.trainer-coach-reason-wrap {
-  display: block;
-  overflow: visible;
-  text-overflow: unset;
-  white-space: normal;
-}
-
-.trainer-why {
-  margin: var(--space-2) 0 0;
-  min-width: 0;
-}
-
-.trainer-why > summary {
-  cursor: pointer;
-  color: var(--accent);
-  font-size: var(--font-size-12);
-  font-weight: 800;
-  letter-spacing: 0.02em;
-  list-style: none;
-  user-select: none;
-}
-
-.trainer-why > summary::-webkit-details-marker {
-  display: none;
-}
-
-.trainer-why > summary::before {
-  content: "▸ ";
-}
-
-.trainer-why[open] > summary::before {
-  content: "▾ ";
-}
-
-.trainer-why-body {
-  display: grid;
-  gap: var(--space-6);
-  margin-top: var(--space-6);
-}
-
-.trainer-why-list {
-  margin: 0;
-  padding-left: 1.1em;
-  color: var(--muted);
-  font-size: var(--font-size-12);
-  font-weight: 550;
-  line-height: 1.35;
-}
-
-.trainer-why-list li + li {
-  margin-top: var(--space-4);
-}
-
-.trainer-why-rule {
-  margin: 0;
-  color: var(--text);
-  font-size: var(--font-size-12);
-  font-weight: 700;
-  line-height: 1.35;
-}
-
-.trainer-borderline-note {
-  margin: 0;
-  color: var(--muted);
-  font-size: var(--font-size-12);
-  font-weight: 650;
-  line-height: 1.35;
-}
-
-/* Max 2 action buttons per row; Hint/Chart live in .action-links above. */
-.trainer-view .game-buttons {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: var(--space-8);
-}
-
-.trainer-view .game-buttons > button {
-  flex: unset;
-  min-width: 0;
-  width: 100%;
-  height: 48px;
-  min-height: 48px;
-  max-height: 48px;
-  padding-block: 0;
-  white-space: nowrap;
-  box-shadow: none;
-}
-
-.trainer-seat-row {
-  cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
-}
-
-.trainer-seat-row:focus-visible {
-  outline: 2px solid color-mix(in srgb, var(--accent) 70%, transparent);
-  outline-offset: 1px;
-}
-
-/* Fixed so it is never clipped by .players / .seat-name overflow:hidden. */
-.trainer-seat-popover {
-  position: fixed;
-  left: var(--seat-popover-left, 0);
-  top: var(--seat-popover-top, 0);
-  z-index: 80;
-  display: grid;
-  gap: var(--space-2);
-  width: max-content;
-  max-width: min(280px, calc(100vw - var(--space-16)));
-  padding: var(--space-8) var(--space-10);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-10);
-  background: var(--panel);
-  color: var(--text);
-  box-shadow: var(--surface-shadow);
-  pointer-events: none;
-}
-
-/* Off-screen scratch field for clipboard fallback (no inline styles). */
-.clipboard-scratch {
-  position: fixed;
-  top: 0;
-  left: 0;
-  opacity: 0;
-}
-
-.trainer-seat-popover.hidden {
-  display: none;
-}
-
-.trainer-seat-popover-title {
-  margin: 0;
-  font-size: var(--font-size-13);
-  font-weight: 800;
-  letter-spacing: -0.01em;
-  line-height: 1.25;
-}
-
-.trainer-seat-popover-blurb {
-  color: var(--muted);
-  font-size: var(--font-size-12);
-  font-weight: 600;
-  line-height: 1.3;
-}
-
-.trainer-chart-panel {
-  width: min(440px, 100%);
-  display: grid;
-  gap: var(--space-12);
-}
-
-.trainer-chart-legend {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-10) var(--space-14);
-  color: var(--muted);
-  font-size: var(--font-size-11);
-  font-weight: 700;
-}
-
-.trainer-legend-raise::before,
-.trainer-legend-call::before,
-.trainer-legend-fold::before {
-  content: "";
-  display: inline-block;
-  width: 10px;
-  height: 10px;
-  margin-right: var(--space-6);
-  border-radius: var(--radius-2);
-  vertical-align: -1px;
-}
-
-.trainer-legend-raise::before {
-  background: var(--trainer-chart-raise-bg);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--trainer-chart-raise-fg) 18%, transparent);
-}
-
-.trainer-legend-call::before {
-  background: var(--trainer-chart-call-bg);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--trainer-chart-call-fg) 18%, transparent);
-}
-
-.trainer-legend-fold::before {
-  background: var(--trainer-chart-fold-bg);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--trainer-chart-fold-fg) 22%, transparent);
-}
-
-.trainer-chart {
-  width: 100%;
-  min-width: 0;
-  padding: var(--space-2);
-  border-radius: var(--radius-10);
-  background: var(--trainer-chart-grid-gap);
-}
-
-.trainer-chart-grid {
-  display: grid;
-  grid-template-columns: 14px repeat(13, minmax(0, 1fr));
-  gap: var(--space-1);
-  width: 100%;
-  font-size: clamp(var(--font-size-7), 2.2vw, var(--font-size-10));
-  line-height: 1;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-}
-
-.trainer-chart-corner {
-  min-height: 14px;
-}
-
-.trainer-chart-axis {
-  display: grid;
-  place-items: center;
-  min-height: 14px;
-  color: var(--muted);
-  font-weight: 700;
-}
-
-.trainer-chart-cell {
-  display: grid;
-  place-items: center;
-  aspect-ratio: 1;
-  min-width: 0;
-  border-radius: var(--radius-2);
-  overflow: hidden;
-}
-
-.trainer-chart-cell.is-raise {
-  background: var(--trainer-chart-raise-bg);
-  color: var(--trainer-chart-raise-fg);
-}
-
-.trainer-chart-cell.is-raise.is-pair {
-  background: var(--trainer-chart-pair-raise-bg);
-  font-weight: 800;
-}
-
-.trainer-chart-cell.is-call {
-  background: var(--trainer-chart-call-bg);
-  color: var(--trainer-chart-call-fg);
-}
-
-.trainer-chart-cell.is-fold {
-  background: var(--trainer-chart-fold-bg);
-  color: var(--trainer-chart-fold-fg);
-}
-
-.trainer-chart-cell.is-suited {
-  font-weight: 750;
-}
-
-.trainer-chart-cell.is-offsuit {
-  font-weight: 650;
-}
-
-.trainer-chart-cell.is-hand {
-  outline: 2px solid var(--trainer-chart-hand-ring);
-  outline-offset: -1px;
-  box-shadow: 0 0 0 1px color-mix(in srgb, var(--trainer-chart-hand-ring) 55%, transparent);
-  z-index: 1;
-}
-
-/* Compact prompt on narrow phones: keep full name but allow a soft wrap after the acronym. */
-@media (max-width: 379px) {
-  .trainer-view .turn-info {
-    font-size: var(--font-size-13);
-  }
-
-  .trainer-pos-label {
-    white-space: normal;
-  }
-
-  .trainer-view .coach-hint {
-    padding: var(--space-8) var(--space-10);
-    gap: var(--space-2);
-  }
-
-  .trainer-view .coach-hint-headline {
-    font-size: var(--font-size-14);
-  }
-
-  .trainer-view .coach-hint-reason.trainer-coach-reason-wrap {
-    font-size: var(--font-size-12);
-  }
-}
-
-/* Trainer uses the same .felt / .community / .players / .control-panel layout as Practice
-   at every breakpoint — no trainer-only desktop grid overrides. */
-@media (max-width: 779px) {
-  .trainer-chart-panel {
-    width: 100%;
-    max-height: min(780px, calc(100dvh - 16px));
-  }
-
-  /* Seats stay in felt grid row 2 (overflow scroll if needed) — never paint over the panel. */
-  .trainer-view .players {
-    overflow-y: auto;
-    max-height: 100%;
-    height: 100%;
-    min-height: 0;
-  }
-  .trainer-view .control-panel {
-    position: relative;
-    z-index: 5;
-    /* Opaque so seat rows can never show through the feedback panel. */
-    background: var(--panel);
-  }
-  .trainer-view .table-player-row {
-    min-height: 36px;
-    padding: var(--space-5) var(--space-8);
-  }
-  .trainer-view .player-action {
-    font-size: var(--font-size-11);
-  }
-}
-
-@media (min-width: 780px) {
-  .trainer-chart-panel {
-    width: min(520px, 100%);
-  }
-
-  .trainer-chart-grid {
-    font-size: var(--font-size-10);
-    grid-template-columns: 16px repeat(13, minmax(0, 1fr));
-  }
-
-  .trainer-view .coach-hint-reason.trainer-coach-reason-wrap {
-    font-size: var(--font-size-13);
-  }
 }
 
 @keyframes welcome-rise {
@@ -1197,9 +766,6 @@ select:focus {
 .game-buttons > .action-links.action-links-below {
   order: 0;
   justify-content: center;
-}
-.trainer-view .game-buttons > .action-links {
-  grid-column: 1 / -1;
 }
 button.text-action-link,
 .text-action-link {
@@ -3130,11 +2696,9 @@ button.has-shortcut > kbd,
   text-decoration: none;
   pointer-events: none;
 }
-/* Colored primary buttons (Ready, Fold/danger, Call/Raise, Try again, Next/Done): translucent badge
-   matching main — light border + white letter on the button color (game + Trainer). */
+/* Colored primary buttons (Ready, Fold/danger, Call/Raise): translucent badge
+   matching main — light border + white letter on the button color. */
 .game-buttons > button.has-shortcut:not(.secondary):not(.ghost):not(.danger-outline) > kbd,
-.hand-review-retry-bar > .hand-review-try-again.has-shortcut > kbd,
-.hand-review-retry-bar > .hand-review-advance.has-shortcut > kbd,
 .raise-action.has-shortcut > kbd {
   border-color: var(--color-raw-93);
   color: var(--color-raw-90);
@@ -3142,12 +2706,12 @@ button.has-shortcut > kbd,
 }
 /* Secondary / quiet-danger buttons: keep token kbd so it reads in light + dark. */
 .game-buttons > button.has-shortcut.secondary > kbd,
-.game-buttons > button.has-shortcut.danger-outline > kbd,
-.hand-review-retry-bar > .hand-review-show-answer.has-shortcut > kbd {
+.game-buttons > button.has-shortcut.danger-outline > kbd {
   border-color: color-mix(in srgb, var(--line) 72%, var(--muted));
   color: var(--muted);
   background: color-mix(in srgb, var(--panel-2) 74%, transparent);
 }
+/* Secondary / quiet-danger buttons: keep token kbd so it reads in light + dark. */
 @keyframes keybind-pulse {
   50% {
     box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 20%, transparent);
@@ -3511,113 +3075,6 @@ button.has-shortcut > kbd,
   font-weight: 600;
 }
 
-.coach-hint {
-  display: grid;
-  gap: var(--space-4);
-  margin: 0;
-  min-width: 0;
-  padding: var(--space-10) var(--space-12);
-  border: 1px solid var(--surface-border);
-  border-radius: var(--radius-12);
-  background: color-mix(in srgb, var(--panel-2) 70%, transparent);
-  color: var(--text);
-  box-shadow: none;
-}
-.coach-hint.hidden {
-  display: none;
-}
-.coach-hint-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: var(--space-8);
-  min-width: 0;
-}
-.coach-hint-badge {
-  color: var(--muted);
-  font-size: var(--font-size-11);
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-}
-.coach-hint-headline {
-  min-width: 0;
-  font-size: var(--font-size-15);
-  font-weight: 800;
-  letter-spacing: -0.01em;
-  line-height: 1.25;
-  overflow-wrap: anywhere;
-}
-.coach-hint[data-action="fold"] .coach-hint-headline {
-  color: var(--danger);
-}
-.coach-hint[data-action="call"] .coach-hint-headline,
-.coach-hint[data-action="check"] .coach-hint-headline {
-  color: var(--accent);
-}
-.coach-hint[data-action="borderline"] .coach-hint-headline {
-  color: var(--trainer-chart-hand-ring);
-}
-.coach-hint[data-action="raise"] .coach-hint-headline,
-.coach-hint[data-action="bet"] .coach-hint-headline {
-  color: var(--color-raw-142);
-}
-:root[data-theme="light"] .coach-hint[data-action="raise"] .coach-hint-headline,
-:root[data-theme="light"] .coach-hint[data-action="bet"] .coach-hint-headline {
-  color: var(--trainer-raise);
-}
-.coach-hint-reason {
-  margin: 0;
-  color: var(--muted);
-  font-size: var(--font-size-12);
-  font-weight: 550;
-  line-height: 1.35;
-  overflow: hidden;
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 3;
-  overflow-wrap: anywhere;
-}
-.coach-hint-stats {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: var(--space-4) var(--space-8);
-  min-width: 0;
-  color: var(--muted);
-  font-size: var(--font-size-11);
-  font-weight: 650;
-  line-height: 1.3;
-}
-.coach-hint-stat {
-  white-space: nowrap;
-}
-.coach-hint-stat-label {
-  font-weight: 600;
-}
-.coach-hint-stat strong {
-  color: var(--text);
-  font-weight: 750;
-  font-variant-numeric: tabular-nums;
-}
-.coach-hint-sep {
-  color: color-mix(in srgb, var(--muted) 70%, transparent);
-}
-@media (max-width: 420px) {
-  .coach-hint {
-    padding: var(--space-8) var(--space-10);
-    gap: var(--space-2);
-  }
-  .coach-hint-headline {
-    font-size: var(--font-size-14);
-  }
-  .coach-hint-reason {
-    display: -webkit-box;
-    font-size: var(--font-size-11);
-    -webkit-line-clamp: 3;
-  }
-}
-
 /* Standalone .turn-clock low-time styling. */
 .turn-clock.low-time {
   color: var(--color-raw-71);
@@ -3641,15 +3098,7 @@ button.has-shortcut > kbd,
 .hero-hand:empty {
   display: none;
 }
-/* Post-hand Ready up keeps the hole-card band so panel height matches in-hand / review. */
-.control-panel:not(.is-compact) .hero-hand:empty {
-  display: flex;
-  visibility: hidden;
-  pointer-events: none;
-  flex: 0 0 auto;
-  width: calc(2 * var(--hero-card-w) + var(--space-6));
-  height: calc(var(--hero-card-w) / 0.72);
-}
+/* Empty hero slot collapses (spectator / no last-hand cards) — no reserved dead band. */
 .hero-hand:not(:disabled):hover {
   background: transparent;
 }
@@ -3672,38 +3121,6 @@ button.has-shortcut > kbd,
   flex: 0 0 auto;
   margin-left: auto;
   pointer-events: none;
-}
-
-/* Review close lives in the hand row (top-right with pot) — same corner as modal closes. */
-.hand-row .hand-review-close.icon-btn:not([hidden]):not(.hidden) {
-  flex: 0 0 auto;
-  align-self: flex-start;
-  pointer-events: auto;
-  display: inline-grid;
-  place-items: center;
-  width: 42px;
-  min-width: 42px;
-  max-width: 42px;
-  height: 42px;
-  min-height: 42px;
-  max-height: 42px;
-  padding: 0;
-  font-size: var(--font-size-24);
-  line-height: 1;
-  transform: none;
-}
-.hand-row .hand-review-close.icon-btn > svg {
-  display: block;
-  width: 16px;
-  height: 16px;
-}
-.hand-row .hand-review-close[hidden],
-.hand-row .hand-review-close.hidden {
-  display: none !important;
-}
-body.hand-review-open .hand-row .table-meta {
-  margin-left: auto;
-  margin-right: 0;
 }
 
 .hand-row .table-meta {
@@ -3773,13 +3190,7 @@ body.hand-review-open .hand-row .table-meta {
 .control-panel > .turn-info {
   grid-row: 3;
 }
-.control-panel > .coach-hint {
-  grid-row: 3;
-}
 /* Coach card replaces the turn prompt when visible — avoid stacked overlap. */
-.control-panel:has(> .coach-hint:not(.hidden)) > .turn-info {
-  display: none;
-}
 .control-panel > .game-buttons {
   grid-row: 4;
 }
@@ -3852,536 +3263,35 @@ body.hand-review-open .hand-row .table-meta {
   text-align: center;
 }
 
-/* —— Hand review replay (lives inside .control-panel, below hero/pot) ——
-   Same felt / seat / board layout as a live hand — only the action-slot contents swap.
-   Panel height is locked to the live in-hand footprint (hand · prompt · Fold/Call · raise).
-   Non-retry chrome spans the prompt+controls tracks without expanding them (min-height:0
-   + overflow:hidden); continue/nav sit in-flow at the bottom of that span — no empty gap.
-   Retry collapses chrome to a one-line prompt and reveals the live controls. */
-.control-panel > .hand-review-chrome {
-  grid-row: 3;
-  align-self: stretch;
-  min-height: 0;
-  width: 100%;
-}
-.hand-review-chrome {
-  display: grid;
-  align-content: stretch;
-  align-items: stretch;
-  /* Tight gap — reclaim vertical room for verdict copy without growing the panel. */
-  gap: var(--space-4);
-  min-width: 0;
-  min-height: 0;
-  /* Head · flexible wrapping verdict · continue/nav. */
-  grid-template-rows: auto minmax(0, 1fr) auto;
-  overflow: hidden;
-}
-body.hand-review-open .control-panel {
-  position: relative;
-  /* Never collapse to compact while reviewing — keep button + bet tracks. */
-  grid-template-rows: auto 0 minmax(var(--cp-prompt-h), auto) auto auto;
-}
-body.hand-review-open .control-panel.is-compact {
-  grid-template-rows: auto 0 minmax(var(--cp-prompt-h), auto) auto auto;
-}
-body.hand-review-open .control-panel.is-compact > .bet-controls,
-body.hand-review-open .control-panel.is-compact .action-placeholder {
-  /* Keep reserved bet footprint even if is-compact was toggled. */
-  display: revert;
-}
-body.hand-review-open .control-panel.is-compact > .bet-controls {
-  display: grid !important;
-}
-.hand-review-chrome.hidden {
-  display: none;
-}
 /* Turn prompt / winners hide visually; turn-info stays laid out so the prompt track
    keeps its in-hand height (chrome must not grow the panel). */
-body.hand-review-open .control-panel > .turn-info {
-  visibility: hidden !important;
-  pointer-events: none;
-  min-height: var(--cp-prompt-h);
-  height: var(--cp-prompt-h);
-  max-height: var(--cp-prompt-h);
-  margin: 0;
-  overflow: hidden;
-}
-body.hand-review-open .control-panel > .winner-list {
-  display: none !important;
-}
+
 /* Non-retry: chrome fills prompt+button+bet tracks; live controls keep the footprint. */
-body.hand-review-open:not(.hand-review-retrying) .control-panel > .hand-review-chrome {
-  /* Absolute in the prompt+controls grid area — fills it without sizing the tracks.
-     Abspos CB can bleed one padding past the in-flow column on the right; pin right
-     to --cp-pad so Try again / Show answer share Fold/Call horizontal insets. */
-  grid-row: 3 / 6;
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: var(--cp-pad);
-  bottom: 0;
-  z-index: 2;
-  min-height: 0;
-  width: auto;
-  max-width: 100%;
-  height: auto;
-  box-sizing: border-box;
-  overflow: hidden;
-}
-body.hand-review-open:not(.hand-review-retrying) .control-panel > .game-buttons,
-body.hand-review-open:not(.hand-review-retrying) .control-panel > .bet-controls {
-  visibility: hidden;
-  pointer-events: none;
-}
-body.hand-review-open:not(.hand-review-retrying) .control-panel > .bet-controls {
-  display: grid !important;
-}
-body.hand-review-open:not(.hand-review-retrying) .control-panel > .game-buttons {
-  display: flex !important;
-  min-height: var(--cp-action-btn-h);
-  height: var(--cp-action-btn-h);
-  max-height: var(--cp-action-btn-h);
-  overflow: hidden;
-}
-body.hand-review-open:not(.hand-review-retrying) .control-panel > .bet-controls .action-placeholder,
-body.hand-review-open:not(.hand-review-retrying) .control-panel > .game-buttons .action-placeholder {
-  visibility: hidden;
-}
+
 /* Continue/Try again + nav: in-flow at the bottom of the chrome span (no absolute gap). */
-.hand-review-bottom {
-  display: grid;
-  gap: var(--space-4);
-  min-width: 0;
-  width: 100%;
-  flex-shrink: 0;
-}
-body.hand-review-open:not(.hand-review-retrying) .hand-review-bottom {
-  position: static;
-  margin: 0;
-}
-body.hand-review-open.hand-review-retrying .control-panel > .hand-review-chrome {
-  grid-row: 3;
-  width: 100%;
-  min-height: 0;
-  overflow: hidden;
-  gap: 0;
-  grid-template-rows: minmax(0, 1fr);
-}
-body.hand-review-open.hand-review-retrying .hand-review-chrome-head,
-body.hand-review-open.hand-review-retrying .hand-review-bottom {
-  display: none !important;
-}
-/* Retry: verdict prompt owns Call/Check copy — hide turn-info entirely (do not
-   un-hide the shared grid-row:3 slot; that stacks "Call N" on HAND REVIEW). */
-body.hand-review-open.hand-review-retrying .control-panel > .turn-info {
-  display: none !important;
-}
-body.hand-review-open.hand-review-retrying .control-panel > .game-buttons {
-  display: flex !important;
-  visibility: visible;
-  pointer-events: auto;
-}
-body.hand-review-open.hand-review-retrying .control-panel > .bet-controls {
-  display: grid !important;
-  visibility: visible;
-  pointer-events: auto;
-}
+
 /* Title row only — close moved to .hand-row (top-right with pot).
    Quiet kicker so the verdict mark is the first thing you read. */
-.hand-review-chrome-head {
-  display: block;
-  min-width: 0;
-  width: 100%;
-  flex-shrink: 0;
-}
-.hand-review-kicker {
-  display: flex;
-  flex-wrap: nowrap;
-  align-items: baseline;
-  gap: 0;
-  margin: 0;
-  min-width: 0;
-  max-width: 100%;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-  line-height: 1.3;
-  color: var(--muted);
-}
-.hand-review-kicker .eyebrow {
-  margin: 0;
-  flex: 0 0 auto;
-  font-size: var(--font-size-10);
-  line-height: 1.3;
-  color: var(--muted);
-}
-.hand-review-summary-sep {
-  flex: 0 0 auto;
-  color: var(--muted);
-  font-size: var(--font-size-10);
-  font-weight: 800;
-  letter-spacing: 0.04em;
-  line-height: 1.3;
-}
-.hand-review-kicker:not(:has(#handReviewSummary:not(:empty))) .hand-review-summary-sep {
-  display: none;
-}
-.hand-review-summary {
-  margin: 0;
-  min-width: 0;
-  color: var(--muted);
-  font-size: var(--font-size-11);
-  font-weight: 700;
-  letter-spacing: 0;
-  text-transform: none;
-  line-height: 1.3;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
+
 /* Verdict fills leftover chrome space; panel height stays on the live tracks.
    Clip inside the verdict track — never paint under Try again / Show answer.
    Mark is the visual hero (Krug: verdict first). */
-.hand-review-verdict {
-  display: grid;
-  align-content: start;
-  align-self: stretch;
-  gap: var(--space-2);
-  margin: 0;
-  padding: 0;
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-  font-size: var(--font-size-13);
-  font-weight: 700;
-  line-height: 1.3;
-  color: var(--text);
-  min-height: 0;
-  overflow: hidden;
-}
-body.hand-review-open.hand-review-retrying .hand-review-verdict {
-  display: block;
-  align-self: center;
-  font-size: var(--font-size-12);
-  line-height: 1.35;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-  overflow: hidden;
-}
-.hand-review-verdict.hidden,
-.hand-review-verdict.is-idle {
-  /* Keep the box; never collapse with display:none while review is open. */
-  visibility: hidden;
-}
-body.hand-review-open .hand-review-verdict.hidden,
-body.hand-review-open .hand-review-verdict.is-idle {
-  display: grid;
-  visibility: hidden;
-}
-.hand-review-verdict-mark {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-6);
-  font-size: var(--font-size-18);
-  font-weight: 800;
-  line-height: 1.2;
-}
-.hand-review-verdict-mark > svg {
-  flex: 0 0 auto;
-  width: 16px;
-  height: 16px;
-}
-.hand-review-verdict-label {
-  min-width: 0;
-}
-.hand-review-verdict-why {
-  color: var(--muted);
-  font-weight: 650;
-  font-size: var(--font-size-13);
-  white-space: normal;
-  overflow-wrap: anywhere;
-  word-break: break-word;
-  min-height: 0;
-  overflow: hidden;
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 3;
-  line-clamp: 3;
-  text-overflow: ellipsis;
-}
-.hand-review-verdict.is-best .hand-review-verdict-mark {
-  color: color-mix(in srgb, var(--color-raw-143) 90%, var(--text));
-}
-.hand-review-verdict.is-fine .hand-review-verdict-mark {
-  color: color-mix(in srgb, var(--color-raw-144) 90%, var(--text));
-}
-.hand-review-verdict.is-mistake .hand-review-verdict-mark {
-  color: color-mix(in srgb, var(--danger) 92%, var(--text));
-}
-.hand-review-verdict.is-context {
-  color: var(--text);
-  font-weight: 800;
-  font-size: var(--font-size-16);
-  line-height: 1.25;
-}
-.hand-review-verdict.is-context .hand-review-verdict-why {
-  color: var(--text);
-  font-weight: 800;
-  font-size: var(--font-size-16);
-  -webkit-line-clamp: 2;
-  line-clamp: 2;
-}
+
 /* Neutral to-act prompt (retry) — not the mistake/error look. */
-.hand-review-verdict.is-prompt {
-  color: var(--text);
-  font-weight: 700;
-  visibility: visible;
-}
-.hand-review-nav {
-  display: flex;
-  align-items: center;
-  gap: var(--space-6);
-  min-width: 0;
-}
+
 /* Keep nav squares compact even under .control-panel button { min-height: 48px }. */
-.control-panel .hand-review-nav > button {
-  flex: 0 0 auto;
-  display: inline-grid;
-  place-items: center;
-  width: 32px;
-  min-width: 32px;
-  max-width: 32px;
-  height: 32px;
-  min-height: 32px;
-  max-height: 32px;
-  padding: 0;
-  font-size: var(--font-size-12);
-  line-height: 1;
-  color: var(--text);
-}
-.control-panel .hand-review-nav > button > svg {
-  display: block;
-  width: 14px;
-  height: 14px;
-}
-.control-panel .hand-review-nav > button:disabled {
-  opacity: 0.4;
-  cursor: not-allowed;
-  pointer-events: none;
-}
-.control-panel .hand-review-nav > button:disabled:focus,
-.control-panel .hand-review-nav > button:disabled:focus-visible {
-  outline: none;
-  box-shadow: none;
-}
-.hand-review-dot.is-result {
-  background: color-mix(in srgb, var(--muted) 55%, transparent);
-}
+
 /* Dots on their own row; step label below — label width must never shove dots. */
-.hand-review-timeline-wrap {
-  flex: 1 1 auto;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: auto auto;
-  justify-items: stretch;
-  align-content: center;
-  gap: var(--space-2);
-  min-width: 0;
-  max-width: 100%;
-  overflow: hidden;
-}
-.hand-review-timeline {
-  display: flex;
-  align-items: center;
-  justify-content: safe center;
-  gap: var(--space-6);
-  width: 100%;
-  max-width: 100%;
-  min-width: 0;
-  overflow-x: auto;
-  overflow-y: hidden;
-  /* Padding so the active / focus ring is not clipped by the scroll box. */
-  padding: var(--space-8) var(--space-6);
-  scrollbar-width: none;
-  overscroll-behavior-x: contain;
-}
-.hand-review-timeline::-webkit-scrollbar {
-  display: none;
-}
+
 /* Round dots — beat global / desktop button min-height so they stay circles, not ovals. */
-.control-panel .hand-review-dot,
-.hand-review-dot {
-  box-sizing: border-box;
-  flex: 0 0 12px;
-  width: 12px !important;
-  height: 12px !important;
-  min-width: 12px !important;
-  min-height: 12px !important;
-  max-width: 12px !important;
-  max-height: 12px !important;
-  aspect-ratio: 1 / 1;
-  border-radius: 50%;
-  border: 2px solid color-mix(in srgb, var(--muted) 45%, var(--line));
-  background: color-mix(in srgb, var(--panel) 80%, transparent);
-  padding: 0 !important;
-  margin: 0;
-  line-height: 0;
-  font-size: 0;
-  cursor: pointer;
-  /* Transparent ring reserves the same box as .is-active — no layout shift. */
-  box-shadow: 0 0 0 2px transparent, 0 0 0 4px transparent;
-  transform: none;
-  outline: none;
-}
-.hand-review-dot:hover,
-.hand-review-dot:active {
-  transform: none;
-}
-.hand-review-dot:focus {
-  outline: none;
-}
+
 /* Keyboard only — concentric ring; never the default browser focus outline. */
-.hand-review-dot:focus-visible {
-  outline: none;
-  box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--accent);
-}
-.hand-review-dot.is-active {
-  /* Paint only — same shadow footprint as idle transparent ring. */
-  box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--accent);
-}
-.hand-review-dot.is-active:focus-visible {
-  box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--accent);
-}
-.hand-review-dot.is-hero.is-best {
-  border-color: var(--color-raw-143);
-  background: color-mix(in srgb, var(--color-raw-143) 70%, transparent);
-}
-.hand-review-dot.is-hero.is-fine {
-  border-color: var(--color-raw-144);
-  background: color-mix(in srgb, var(--color-raw-144) 70%, transparent);
-}
-.hand-review-dot.is-hero.is-mistake {
-  border-color: var(--danger);
-  background: color-mix(in srgb, var(--danger) 70%, transparent);
-}
-.hand-review-step-label {
-  box-sizing: border-box;
-  width: 100%;
-  max-width: 100%;
-  min-width: 0;
-  margin: 0;
-  padding: 0 var(--space-4);
-  color: var(--muted);
-  font-size: var(--font-size-11);
-  font-weight: 700;
-  line-height: 1.2;
-  text-align: center;
-  font-variant-numeric: tabular-nums;
-  /* Up to 2 lines — reserve height so wrap never shifts nav/dots. */
-  white-space: normal;
-  overflow: hidden;
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  line-clamp: 2;
-  min-height: calc(var(--font-size-11) * 1.2 * 2);
-  text-overflow: ellipsis;
-}
+
 /* Phones: the step label gets one full-width line under the nav row, which frees
    enough height for the verdict explanation to wrap in full. */
-@media (max-width: 779px) {
-  /* Use the doubled gap around the empty spacer track and tighten the rest, so a
-     two-line explanation fits above Try again. */
-  body.hand-review-open:not(.hand-review-retrying) .control-panel > .hand-review-chrome {
-    top: calc(var(--space-8) * -1);
-    gap: var(--space-2);
-  }
-  .hand-review-nav {
-    display: grid;
-    grid-template-columns: auto auto minmax(0, 1fr) auto auto;
-    gap: var(--space-4) var(--space-6);
-  }
-  .hand-review-timeline-wrap {
-    display: contents;
-  }
-  .hand-review-step-label {
-    grid-column: 1 / -1;
-    grid-row: 2;
-    display: block;
-    padding: 0;
-    line-height: var(--space-14);
-    min-height: var(--space-14);
-    white-space: nowrap;
-    -webkit-line-clamp: none;
-    line-clamp: none;
-    text-overflow: clip;
-  }
-  .hand-review-verdict {
-    gap: 0;
-  }
-  .hand-review-verdict-mark {
-    line-height: var(--space-20);
-  }
-  .hand-review-verdict-why {
-    min-height: auto;
-    line-height: var(--space-16);
-  }
-  .hand-review-verdict.is-context .hand-review-verdict-why {
-    line-height: var(--space-20);
-  }
-}
-/* Retry/continue/advance row: sits directly above nav. Same even split + gap as Fold/Call /
-   Ready|Review (is-result). Idle collapses — slack absorbs the gap. */
-.hand-review-retry-bar {
-  display: flex;
-  flex-wrap: nowrap;
-  align-items: center;
-  gap: var(--space-10);
-  min-width: 0;
-  width: 100%;
-  min-height: 0;
-  box-sizing: border-box;
-}
-.hand-review-retry-bar:not(.hidden):not(.is-idle):has(> .hand-review-try-again),
-.hand-review-retry-bar:not(.hidden):not(.is-idle):has(> .hand-review-advance) {
-  min-height: var(--cp-action-btn-h);
-}
-.hand-review-retry-bar.hidden,
-.hand-review-retry-bar.is-idle {
-  display: none;
-  pointer-events: none;
-}
-body.hand-review-open .hand-review-retry-bar.hidden,
-body.hand-review-open .hand-review-retry-bar.is-idle {
-  display: none;
-  min-height: 0;
-  height: 0;
-  margin: 0;
-  overflow: hidden;
-  pointer-events: none;
-}
-.hand-review-retry-bar > .hand-review-try-again,
-.hand-review-retry-bar > .hand-review-show-answer,
-.hand-review-retry-bar > .hand-review-advance {
-  flex: 1 1 0;
-  min-width: 0;
-  min-height: var(--cp-action-btn-h);
-  height: var(--cp-action-btn-h);
-  max-height: var(--cp-action-btn-h);
-}
+
 /* Show answer: clean secondary — never underline the kbd. */
-.hand-review-retry-bar > .hand-review-show-answer {
-  font-size: var(--font-size-13);
-  font-weight: 700;
-  text-decoration: none;
-  box-shadow: none;
-}
 /* Continue after a retry answer is the primary advance button (same slot as Next/Done). */
-.hand-review-retry-bar > .action-links {
-  flex: 0 0 auto;
-  width: auto;
-  min-height: 0;
-}
 /* Hand-complete between hands: Ready + Review (+ optional Show hand) share the row evenly. */
 .control-panel.is-result > .game-buttons {
   display: flex;
@@ -4391,18 +3301,7 @@ body.hand-review-open .hand-review-retry-bar.is-idle {
   flex: 1 1 0;
   min-width: 0;
 }
-.hand-review-retry-feedback {
-  margin: 0;
-  font-size: var(--font-size-13);
-  font-weight: 700;
-  min-height: 1.2em;
-}
-.hand-review-retry-feedback.is-correct {
-  color: color-mix(in srgb, var(--color-raw-143) 90%, var(--text));
-}
-.hand-review-retry-feedback.is-wrong {
-  color: color-mix(in srgb, var(--danger) 90%, var(--text));
-}
+
 .result-line {
   display: grid;
   justify-items: center;
@@ -5001,18 +3900,6 @@ body.hand-review-open .hand-review-retry-bar.is-idle {
     width: 36px;
     min-height: 36px;
   }
-
-  .hand-row .hand-review-close.icon-btn,
-  .control-panel .hand-review-close.icon-btn {
-    width: 36px;
-    min-width: 36px;
-    max-width: 36px;
-    height: 36px;
-    min-height: 36px;
-    max-height: 36px;
-    font-size: var(--font-size-22);
-  }
-
   .felt {
     display: grid;
     grid-template-rows: auto minmax(0, 1fr) auto;
@@ -5254,9 +4141,7 @@ body.hand-review-open .hand-review-retry-bar.is-idle {
 .control-panel.is-busted-hand > .winner-list,
 .control-panel.is-busted-hand > .bet-controls,
 .control-panel.is-busted-idle > .winner-list,
-.control-panel.is-busted-idle > .bet-controls,
-.control-panel.is-busted-hand > .hand-review-chrome,
-.control-panel.is-busted-idle > .hand-review-chrome {
+.control-panel.is-busted-idle > .bet-controls {
   display: none;
 }
 .control-panel.is-busted-hand > .hand-row {

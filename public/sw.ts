@@ -46,7 +46,7 @@ const sw = swSelf;
 
 const CACHE_VERSION = "__BUILD_ID__";
 /** Bump when the app-shell file set changes so clients drop stale precaches. */
-const SHELL_REVISION = "9";
+const SHELL_REVISION = "10";
 const CACHE_NAME = `holdem-nyc-shell-${CACHE_VERSION}-${SHELL_REVISION}`;
 const APP_SHELL = [
   "/",
@@ -59,7 +59,6 @@ const APP_SHELL = [
   "/app-table.js",
   "/app-events.js",
   "/practice.js",
-  "/trainer.js",
   "/deploy-handoff.js",
   "/raise-sizing.js",
   "/card-art.js",
@@ -67,13 +66,9 @@ const APP_SHELL = [
   "/check-fold.js",
   "/ready-clock.js",
   "/invite-url.js",
-  "/coach.js",
   "/manifest.webmanifest",
   "/shared/pokersolver.js",
   "/shared/engine.js",
-  "/shared/rfi-ranges.js",
-  "/shared/vs-open-ranges.js",
-  "/shared/coach-odds.js",
 ];
 
 sw.addEventListener("install", (event) => {
@@ -104,8 +99,6 @@ function isAppShellNavigation(pathname: string) {
   return (
     pathname === "/" ||
     pathname === "/index.html" ||
-    pathname === "/trainer" ||
-    pathname === "/trainer/" ||
     isRoomCodePath(pathname)
   );
 }
@@ -122,7 +115,7 @@ sw.addEventListener("fetch", (event) => {
   // Always network for the service worker script so deploys activate cleanly.
   if (url.pathname === "/sw.js") return;
 
-  // Short room links + /trainer: network first, then cached app shell (do not
+  // Short room links: network first, then cached app shell (do not
   // store a separate cache entry per room code).
   if (request.mode === "navigate" && isAppShellNavigation(url.pathname)) {
     event.respondWith(

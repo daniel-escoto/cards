@@ -9,7 +9,6 @@ const { JSDOM } = require("jsdom");
 
 const root = path.join(__dirname, "..");
 const bootSrc = fs.readFileSync(path.join(root, "public/app-boot.ts"), "utf8");
-const trainerSrc = fs.readFileSync(path.join(root, "public/trainer.ts"), "utf8");
 const css = fs.readFileSync(path.join(root, "public/styles.css"), "utf8");
 const dts = fs.readFileSync(path.join(root, "public/client-globals.d.ts"), "utf8");
 
@@ -22,10 +21,6 @@ assert.doesNotMatch(bootSrc, /function nextActArrowGlyph\(/);
 assert.doesNotMatch(bootSrc, /next-act-arrow/);
 assert.doesNotMatch(bootSrc, /action = isNext \? "Next"/);
 assert.doesNotMatch(bootSrc, /isNext \? "Next"/);
-assert.match(trainerSrc, /next-to-act/);
-assert.match(trainerSrc, /Next to act/);
-assert.doesNotMatch(trainerSrc, /next-act-arrow/);
-assert.doesNotMatch(trainerSrc, /action = "Next"/);
 assert.doesNotMatch(dts, /nextActArrowGlyph/);
 assert.match(css, /\.table-player-row\.next-to-act/);
 assert.match(css, /\.player-action\.is-waiting/);

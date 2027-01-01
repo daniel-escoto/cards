@@ -79,7 +79,6 @@ export type ServerEngineApi = Pick<
   | "showPlayerCards"
   | "sanitizeActionLogForClient"
   | "visibleHoleCards"
-  | "coachAvailableForViewer"
   | "estimateComputerConfidence"
   | "chooseComputerRaiseTo"
   | "preflopBlindRaiseChance"

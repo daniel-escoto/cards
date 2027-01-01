@@ -41,12 +41,10 @@ assert.match(fromGlyph, /♠/);
 // Backs stay backs.
 assert.match(Format.cardTemplate(null), /card back/);
 
-// Source guards: shared format + trainer fallback must go through normalize / glyphs.
+// Source guards: shared format must go through normalize / glyphs.
 const formatSrc = fs.readFileSync(path.join(__dirname, "../public/app-format.ts"), "utf8");
 assert.match(formatSrc, /normalizeSuitGlyph/);
 assert.match(formatSrc, /normalizePublicCard/);
-const trainerSrc = fs.readFileSync(path.join(__dirname, "../public/trainer.ts"), "utf8");
-assert.match(trainerSrc, /cardTemplate/);
 const bootSrc = fs.readFileSync(path.join(__dirname, "../public/app-boot.ts"), "utf8");
 assert.match(bootSrc, /renderShownHandCard|cardTemplate\(card\)/);
 assert.match(bootSrc, /cardTemplate\(card\)/);

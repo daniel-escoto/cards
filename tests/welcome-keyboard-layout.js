@@ -1,7 +1,6 @@
 #!/usr/bin/env node
 /**
  * Home/join: center idle card; keyboard via visualViewport + scrollIntoView only while typing.
- * Trainer lives inside the join card (same group).
  */
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
@@ -21,17 +20,13 @@ assert.doesNotMatch(
   "must not jump on mere focus — only body.keyboard-open",
 );
 assert.match(css, /body\.keyboard-open \.welcome/);
-assert.match(css, /\.join-panel \.welcome-secondary-actions/);
-
-assert.match(
-  html,
-  /id="joinForm"[\s\S]*id="trainerBtn"[\s\S]*<\/form>/,
-  "Trainer must sit inside the join card",
-);
+assert.doesNotMatch(css, /\.welcome-secondary-actions/);
+assert.doesNotMatch(html, /id="trainerBtn"/);
+assert.match(html, /id="joinForm"[\s\S]*id="tableActionBtn"[\s\S]*?<\/form>/);
 
 assert.match(bootSrc, /visualViewport/);
 assert.match(bootSrc, /keyboardLikely/);
 assert.match(eventsSrc, /scrollIntoView/);
 assert.match(eventsSrc, /keyboard-open/);
 
-console.log("Welcome keyboard / Trainer-group layout checks passed.");
+console.log("Welcome keyboard layout checks passed.");

@@ -166,14 +166,11 @@ assert.equal(
 );
 
 const tableSrc = fs.readFileSync(path.join(__dirname, "../public/app-table.ts"), "utf8");
-const trainerSrc = fs.readFileSync(path.join(__dirname, "../public/trainer.ts"), "utf8");
 const css = fs.readFileSync(path.join(__dirname, "../public/styles.css"), "utf8");
 assert.match(tableSrc, /initialRaiseTo/);
 assert.match(tableSrc, /displayRaiseAmount/);
 assert.match(tableSrc, /detentPlaceholderLabel/);
 assert.match(tableSrc, /is-placeholder/);
-assert.match(trainerSrc, /detentPlaceholderLabel/);
-assert.match(trainerSrc, /is-placeholder/);
 assert.match(css, /\.raise-display strong\.is-placeholder/);
 assert.doesNotMatch(tableSrc, /coach-hint-use/);
 assert.match(

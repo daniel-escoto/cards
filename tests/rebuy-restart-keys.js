@@ -12,12 +12,13 @@ assert.equal(Keybinds.DEFAULT_KEYBINDS.rebuy, "y");
 assert.equal(Keybinds.DEFAULT_KEYBINDS.restart, "g");
 assert.equal(Keybinds.DEFAULT_KEYBINDS.showBoard, "b");
 assert.equal(Keybinds.DEFAULT_KEYBINDS.raise, "r");
-assert.equal(Keybinds.DEFAULT_KEYBINDS.reviewHand, "v");
 
 const taken = new Set(Object.values(Keybinds.DEFAULT_KEYBINDS));
 assert.equal(taken.size, Object.keys(Keybinds.DEFAULT_KEYBINDS).length, "default keys unique");
-assert.ok(!taken.has("n"), "N left free for Trainer Chart / Next hand");
-assert.ok(!taken.has("t"), "T left free for Trainer Try again");
+assert.ok(!taken.has("n"), "N left free");
+assert.ok(!taken.has("t"), "T left free");
+assert.ok(!taken.has("v"), "V left free after Review removal");
+assert.equal(Keybinds.DEFAULT_KEYBINDS.reviewHand, undefined);
 
 const rebuyDef = Keybinds.KEYBIND_DEFINITIONS.find((item) => item.id === "rebuy");
 const restartDef = Keybinds.KEYBIND_DEFINITIONS.find((item) => item.id === "restart");

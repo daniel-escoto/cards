@@ -404,7 +404,6 @@ export interface ClientRoom {
   isReady: boolean;
   isSpectator: boolean;
   /** True when the viewer is a seated human and every other seat is a bot. */
-  coachAvailable: boolean;
   watchingCount: number;
   canTakeSeat: boolean;
   canChangeBlinds: boolean;

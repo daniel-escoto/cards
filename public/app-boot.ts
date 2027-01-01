@@ -54,19 +54,6 @@ var endGameBtn = document.querySelector("#endGameBtn") as HTMLButtonElement;
 var shareGameBtn = document.querySelector("#shareGameBtn") as HTMLButtonElement;
 var backToMenuBtn = document.querySelector("#backToMenuBtn") as HTMLButtonElement;
 var sitOutBtn = document.querySelector("#sitOutBtn") as HTMLButtonElement;
-/** Menu no longer lists Review — post-hand button + V shortcut only. */
-var handReviewBtn = document.querySelector("#handReviewBtn") as HTMLButtonElement | null;
-var handReviewChrome = document.querySelector("#handReviewChrome") as HTMLElement;
-var handReviewCloseBtn = document.querySelector("#handReviewCloseBtn") as HTMLButtonElement;
-var handReviewSummary = document.querySelector("#handReviewSummary") as HTMLElement;
-var handReviewVerdict = document.querySelector("#handReviewVerdict") as HTMLElement;
-var handReviewRetryBar = document.querySelector("#handReviewRetryBar") as HTMLElement;
-var handReviewTimeline = document.querySelector("#handReviewTimeline") as HTMLElement;
-var handReviewStepLabel = document.querySelector("#handReviewStepLabel") as HTMLElement;
-var handReviewStartBtn = document.querySelector("#handReviewStartBtn") as HTMLButtonElement;
-var handReviewPrevBtn = document.querySelector("#handReviewPrevBtn") as HTMLButtonElement;
-var handReviewNextBtn = document.querySelector("#handReviewNextBtn") as HTMLButtonElement;
-var handReviewEndBtn = document.querySelector("#handReviewEndBtn") as HTMLButtonElement;
 var hostActionsPanel = document.querySelector("#hostActionsPanel") as HTMLElement;
 var menuRoomCode = document.querySelector("#menuRoomCode") as HTMLElement;
 var menuRoomEyebrow = document.querySelector("#menuRoomEyebrow") as HTMLElement | null;
@@ -511,19 +498,9 @@ function applyRoomUpdate(room: ClientRoom) {
       state.handNumber !== room.handNumber ||
       state.phase !== room.phase);
   syncServerTimeOffset(room);
-  // New table: never carry Review / recording from a prior room.
   if (state && state.id !== room.id) {
-    if (typeof lastHandReplay !== "undefined") lastHandReplay = null;
-    if (typeof handRecording !== "undefined") handRecording = null;
-    if (typeof handReviewLastLogId !== "undefined") handReviewLastLogId = "";
     lastHeroSignature = "";
     heroHand.innerHTML = "";
-  }
-  // While reviewing, keep the live room for later restore; don't yank the replay frame.
-  if (typeof handReviewActive !== "undefined" && handReviewActive) {
-    handReviewSavedState = room;
-    if (typeof recordHandReviewRoom === "function") recordHandReviewRoom(room);
-    return;
   }
   const heroForPreAction = room.players?.find((player) => player.isYou && !player.isBot) || null;
   const checkFoldAction =
@@ -537,7 +514,6 @@ function applyRoomUpdate(room: ClientRoom) {
         })
       : null;
   state = room;
-  if (typeof recordHandReviewRoom === "function") recordHandReviewRoom(room);
   if (newTurn) tableSounds.turn();
   const self = state.players.find((player) => player.isYou && !player.isBot);
   if (self) {
@@ -704,7 +680,6 @@ function showTable(room: ClientRoom) {
   document.body.classList.remove("keyboard-open");
   welcome.classList.add("hidden");
   scoreView.classList.add("hidden");
-  document.querySelector("#trainerView")?.classList.add("hidden");
   tableView.classList.remove("hidden");
   if (room?.offline) clearRoomUrl();
   else setRoomUrl(room.id);
@@ -1020,23 +995,6 @@ function syncCashInControls() {
   }
 }
 
-/** Bot-only games: hero vs bots (same gate the live coach used). */
-function handReviewFeatureAvailable(room: ClientRoom | null | undefined = state) {
-  if (!room || isSpectatorView(room)) return false;
-  if (typeof room.coachAvailable === "boolean") return room.coachAvailable;
-  const hero = room.players?.find((player) => player.isYou);
-  if (!hero || hero.isBot) return false;
-  return (room.players || []).every((player) => player.isYou || player.isBot);
-}
-
-function syncHandReviewBtn() {
-  // Review was removed from the hamburger menu; keep a no-op for call sites.
-  if (!handReviewBtn) return;
-  handReviewBtn.classList.add("hidden");
-  handReviewBtn.disabled = true;
-  handReviewBtn.setAttribute("aria-disabled", "true");
-}
-
 function showGameMenu() {
   openPlayerSheetId = "";
   showMenuMainView();
@@ -1045,7 +1003,6 @@ function showGameMenu() {
   const hero = activeHero();
   sitOutBtn.classList.toggle("hidden", !hero || isSpectatorView() || state?.phase === "gameover");
   if (hero) sitOutBtn.textContent = hero.sittingOut ? "Sit in" : "Sit out";
-  syncHandReviewBtn();
   moneyPanel.classList.toggle(
     "hidden",
     !state?.moneyMode || isSpectatorView() || isOfflineSession(),
@@ -1069,7 +1026,6 @@ function showGameMenu() {
 function showWelcome(status = "") {
   disposePracticeSession();
   if (typeof CheckFold !== "undefined" && CheckFold.disarm) CheckFold.disarm(checkFoldSession);
-  document.querySelector("#trainerView")?.classList.add("hidden");
   state = null;
   watchOfferPending = false;
   acceptedMoneyTerms = null;
@@ -1084,12 +1040,7 @@ function showWelcome(status = "") {
   lastPhase = "";
   lastPot = null;
   leavingEndedRoom = false;
-  // Drop prior-room Review + hole cards so a fresh lobby never inherits them.
-  if (typeof lastHandReplay !== "undefined") lastHandReplay = null;
-  if (typeof handRecording !== "undefined") handRecording = null;
-  if (typeof handReviewLastLogId !== "undefined") handReviewLastLogId = "";
   heroHand.innerHTML = "";
-  if (typeof syncHandReviewBtn === "function") syncHandReviewBtn();
   hideGameMenu();
   document.documentElement.classList.remove("game-open-root");
   document.body.classList.remove("game-open", "keyboard-open");

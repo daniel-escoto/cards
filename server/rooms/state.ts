@@ -1209,7 +1209,6 @@ function serializeRoom(room: Room, viewerId: string) {
     isReady: Boolean(viewer?.ready),
     isSpectator,
     // Server-enforced: only seated humans at bot-only tables (never spectators / multi-human).
-    coachAvailable: Boolean(viewer) && api.coachAvailableForViewer(room, viewerId),
     watchingCount: watchingCount(room),
     canTakeSeat: isSpectator && canTakeSeatNow(room),
     canChangeBlinds:

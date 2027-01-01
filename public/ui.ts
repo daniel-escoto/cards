@@ -26,7 +26,6 @@
     "raise-action",
     "room-code-btn",
     "settings-back-btn",
-    "hand-review-dot",
     "lobby-add-bot",
     "leave-game-btn",
     "add-bot-btn",
@@ -136,16 +135,6 @@
     return `<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" d="M4 4l8 8M12 4l-8 8"/></svg>`;
   }
 
-  function verdictIconSvg(kind: "best" | "mistake" | "neutral"): string {
-    if (kind === "best") {
-      return `<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" d="M3.5 8.5 6.5 11.5 12.5 4.5"/></svg>`;
-    }
-    if (kind === "mistake") {
-      return `<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" d="M4 4l8 8M12 4l-8 8"/></svg>`;
-    }
-    return `<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" d="M3.5 9.5c1.2-2 2.8-3 4.5-3s3.3 1 4.5 3"/></svg>`;
-  }
-
   function isAllowedButtonVariant(className: string): boolean {
     const tokens = String(className || "")
       .trim()
@@ -167,7 +156,6 @@
     buttonHtml,
     textActionLinkHtml,
     iconCloseSvg,
-    verdictIconSvg,
     isAllowedButtonVariant,
   };
 });

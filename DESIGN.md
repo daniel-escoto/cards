@@ -6,13 +6,12 @@ Read this before any UI change. Prefer shared helpers in `public/ui.ts` and shar
 
 - **Never more than 2 buttons in a row.** Extra secondary actions go in `.action-links` as small text links (`text-action-link` / `textActionLinkHtml`).
 - **One clear primary button** per row (default `<button>` with no variant class).
-- **Trainer / Hand Review controls** must match the live game table (same classes, labels, key badges, Fold/Confirm patterns).
 - **Fold is red** — use the `danger` variant. Quiet destructive (Leave, Check/Fold unarmed) uses `--btn-danger-outline-*` tokens via `danger-outline` / `leave-game-btn` (secondary surface fill, AA danger text, subtle danger ring) — never a pale pink slab.
 - **Key badges** use the same markup everywhere: `setButtonLabel` / `keyBadgeHtml` (`<span>` + optional `<kbd>` + `has-shortcut`).
 
 ## Icons & copy
 
-- **No emoji glyphs in UI chrome.** Use inline SVG with `currentColor` (`iconCloseSvg`, `verdictIconSvg`, nav chevrons). Card suit letters ♠♥♦♣ on card faces are allowed content.
+- **No emoji glyphs in UI chrome.** Use inline SVG with `currentColor` (`iconCloseSvg`, nav chevrons). Card suit letters ♠♥♦♣ on card faces are allowed content.
 - Prefer `HoldemUI` helpers over duplicating SVG or button markup.
 
 ## Layout stability
@@ -20,19 +19,10 @@ Read this before any UI change. Prefer shared helpers in `public/ui.ts` and shar
 - **No layout shift** when text or state changes.
 - Keep controls **rendered but disabled** when it is not the hero’s turn (do not unmount the row).
 - Reserve **fixed-width slots** for labels that change (amounts, Ready / Not ready, Call / Raise).
-- **Control panel height stays constant** across on-turn, off-turn, fold, post-hand Ready up, and Hand Review step/retry/result (375 / 390 / 1280). Do not grow or shrink the panel when chrome appears; Hand Review chrome fills the reserved prompt+controls tracks without expanding them.
+- **Control panel height stays constant** across on-turn, off-turn, fold, and post-hand Ready up (375 / 390 / 1280). Do not grow or shrink the panel when chrome appears.
 - **Busted (Rebuy / Buy in):** Between hands, `.control-panel.is-busted` sizes to content (no reserved raise track) with equal top/bottom padding (`--cp-pad`). With last-hand data (`.is-busted-hand`): hole cards + pot-slot result chip, then prompt + side-by-side Rebuy+Restart (or Buy in). No last-hand data → `.is-busted-idle` shows that same title+actions block. Panel stays bottom-anchored on desktop. No pot chip when nothing is in play. G only fires while the bust Restart button is visible and enabled. Board cards from the last hand stay (rabbit hunt after a fold-win).
 - Next-to-act uses a quiet `.next-to-act` row tint (no ▲/▼ glyphs, no extra badges).
-- **Merged Call/Raise (and Check/Bet):** main button defaults to Call/Check. While the raise box is on that detent, show a muted `Min N` placeholder (min legal raise) — never the call-total. First `+` / Up (or typing) jumps to min raise and the button becomes Raise; stepping back down returns to placeholder + Call. Same box size (no layout shift). Live, Trainer, and Hand Review retry share this.
-- **Hand Review close** lives in the hand-row with the pot, not floating over content.
-
-## Hand Review
-
-- Hand Review **stops only on the hero’s decisions** (and the final result frame).
-- **One obvious primary action** per step: Mistake → Try again (+ Show answer secondary); Best/Fine → Next; last step / Result → Done; after a retry answer → Continue (primary).
-- **Continue** advances to the next landable step (do not re-call paint with the same index — that early-returns).
-- Retry must not overlap the HAND REVIEW header (`turnInfo` stays empty/hidden while retrying). Retry prompt reads `Retry · …` (not “Your turn”).
-- Header is one quiet line (`HAND REVIEW · 1 mistake` or `Solid hand`); the **verdict mark is the first thing you read**. Step label is plain (`1 of 2 · Preflop · You fold`); on phones it is one full-width line under the nav, with no ellipsis. Verdict why-copy is one short line (ideally ≤8 words, ≤12 max); never paint under Try again — clamp/ellipsis inside the verdict track if needed. Try again / Show answer share Fold/Call horizontal insets and even flex.
+- **Merged Call/Raise (and Check/Bet):** main button defaults to Call/Check. While the raise box is on that detent, show a muted `Min N` placeholder (min legal raise) — never the call-total. First `+` / Up (or typing) jumps to min raise and the button becomes Raise; stepping back down returns to placeholder + Call. Same box size (no layout shift). Live table shares this.
 
 ## Visual regression
 
