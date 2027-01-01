@@ -105,16 +105,14 @@ const ALLOWED_SYMBOLS = new Set([
   "←",
   "·",
   "…",
-  // Existing verdict marks (text presentation); prefer HoldemUI.verdictIconSvg for new UI.
-  "✓",
-  "✗",
+  // Typographic marks (not emoji); keep ✓✗ banned via EMOJI_RE / checkCross.
   "~",
 ]);
 
 /**
  * Ban emoji / pictographs in string & template literals.
  * Allows French-suited card glyphs and a few typographic marks.
- * Bans ✓✗ (use verdictIconSvg instead).
+ * Bans ✓✗ (use inline SVG currentColor instead).
  */
 const EMOJI_RE =
   /[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}\u{200D}\u{2705}\u{274C}\u{2713}\u{2714}\u{2717}\u{2718}\u{2715}\u{2716}]/u;
@@ -131,7 +129,7 @@ const noUiEmoji = {
     messages: {
       emoji:
         "Do not use emoji glyphs in UI strings (found {{glyph}}). Use inline SVG currentColor; suits ♠♥♦♣ are allowed.",
-      checkCross: "Do not use ✓/✗ glyphs; use HoldemUI.verdictIconSvg instead.",
+      checkCross: "Do not use ✓/✗ glyphs; use inline SVG currentColor instead.",
     },
   },
   create(context) {

@@ -10,7 +10,6 @@ const path = require("node:path");
 const root = path.join(__dirname, "..");
 const uiSrcPath = path.join(root, "public/ui.ts");
 const appTablePath = path.join(root, "public/app-table.ts");
-const trainerPath = path.join(root, "public/trainer.ts");
 
 const ALLOWED_BUTTON_TOKENS = new Set([
   "secondary",
@@ -26,14 +25,13 @@ const ALLOWED_BUTTON_TOKENS = new Set([
   "raise-action",
   "room-code-btn",
   "settings-back-btn",
-  "hand-review-dot",
   "lobby-add-bot",
   "leave-game-btn",
   "add-bot-btn",
   "selected",
 ]);
 
-/** Mirror HoldemUI.isAllowedButtonVariant (plus existing hand-review feature hooks). */
+/** Mirror HoldemUI.isAllowedButtonVariant. */
 function isAllowedButtonVariant(className) {
   const tokens = String(className || "")
     .trim()
@@ -53,8 +51,7 @@ function isAllowedButtonVariant(className) {
     feature.every(
       (token) =>
         ALLOWED_BUTTON_TOKENS.has(token) ||
-        token === "primary" ||
-        /^hand-review-/.test(token),
+        token === "primary",
     )
   );
 }
@@ -220,7 +217,6 @@ const expectedExports = [
   "buttonHtml",
   "textActionLinkHtml",
   "iconCloseSvg",
-  "verdictIconSvg",
   "isAllowedButtonVariant",
 ];
 for (const name of expectedExports) {
@@ -252,11 +248,9 @@ if (fs.existsSync(uiDistPath)) {
 
 // —— source pattern checks ——
 const appTable = read(appTablePath);
-const trainer = read(trainerPath);
 
 const crowded = [
   ...findCrowdedButtonTemplates(appTable, "app-table.ts"),
-  ...findCrowdedButtonTemplates(trainer, "trainer.ts"),
 ];
 assert.equal(
   crowded.length,
@@ -266,9 +260,7 @@ assert.equal(
 
 const classViolations = [
   ...findHelperClassViolations(appTable, "app-table.ts"),
-  ...findHelperClassViolations(trainer, "trainer.ts"),
   ...findCreateElementClassViolations(appTable, "app-table.ts"),
-  ...findCreateElementClassViolations(trainer, "trainer.ts"),
 ];
 assert.equal(
   classViolations.length,

@@ -91,7 +91,6 @@ declare global {
     addComputerPlayers(room: PracticeRoom, targetCount: number): void;
     resetReadiness(room: PracticeRoom): void;
     cleanName(name: unknown): string;
-    coachAvailableForViewer?(room: PracticeRoom, viewerId: string): boolean;
     preflopHandScore?(cards: string[]): number;
     estimatePostflopEquity?(
       playerCards: string[],
@@ -162,74 +161,6 @@ declare global {
 
   const PracticeSession: PracticeSessionAPI;
 
-  type CoachVerdict = "fold" | "check" | "call" | "bet" | "raise" | "borderline";
-
-  interface CoachSuggestion {
-    equity: number;
-    potOdds: number;
-    toCall: number;
-    opponents: number;
-    handLabel: string;
-    action: "fold" | "check" | "call" | "bet" | "raise";
-    /** Display verdict; Borderline is a soft call with implied odds. */
-    verdict: CoachVerdict;
-    raiseTo: number | null;
-    reason: string;
-    summary: string;
-  }
-
-  interface CoachHintModel {
-    action: CoachVerdict;
-    headline: string;
-    reason: string;
-    equity: string;
-    potOdds: string;
-    toCall: string;
-  }
-
-  interface CoachOddsAPI {
-    classifySpeculativeHand(heroCodes: readonly string[]): "small_pair" | "suited_connector" | "suited_ace" | null;
-    speculativeDepthThreshold(category: "small_pair" | "suited_connector" | "suited_ace" | null): number | null;
-    effectiveStackForCall(heroStack: number, opponentStacks: readonly number[]): number;
-    formatWinIn?(probability: number): string;
-    formatNeedHave?(equity: number, potOdds: number): string;
-    speculativeCategoryLabel?(
-      category: "small_pair" | "suited_connector" | "suited_ace",
-    ): string;
-    adviseFacingBet(input: {
-      equity: number;
-      potOdds: number;
-      toCall: number;
-      effectiveStack: number;
-      heroCodes: [string, string];
-      boardLength: number;
-    }): {
-      verdict: "fold" | "call" | "borderline" | "raise";
-      action: "fold" | "call";
-      category: "small_pair" | "suited_connector" | "suited_ace" | null;
-      stackToCallRatio: number;
-      depthThreshold: number | null;
-      reason: string;
-    };
-  }
-
-  const CoachOdds: CoachOddsAPI;
-
-  interface CoachAPI {
-    coachAvailableForPlayers(
-      players: Array<{ id: string; isYou?: boolean; isBot?: boolean }>,
-      viewerId?: string | null,
-    ): boolean;
-    buildCoachSuggestion(
-      room: ClientRoom | null | undefined,
-      options?: { random?: () => number; iterations?: number },
-    ): CoachSuggestion | null;
-    formatCoachHint(suggestion: CoachSuggestion, room: ClientRoom): string;
-    formatCoachHintModel(suggestion: CoachSuggestion, room: ClientRoom): CoachHintModel;
-    actionHeadline(suggestion: CoachSuggestion): string;
-  }
-
-  const Coach: CoachAPI;
 
   interface DeployHandoffAPI {
     ACTIVE_HAND_PHASES: Set<string>;
@@ -407,183 +338,8 @@ declare global {
     canonicalInviteUrl(roomId: unknown, locationLike?: InviteLocationLike | string): string;
   }
 
-  interface RfiRangesAPI {
-    RANK_ORDER: readonly string[];
-    positionsForTable(tableSize: 6 | 9): readonly string[];
-    handKeyFromCodes(codeA: string, codeB: string): string | null;
-    standardRfiAction(
-      tableSize: 6 | 9,
-      position: string,
-      handKey: string,
-    ): "raise" | "fold" | null;
-    gradeRfiAction(
-      tableSize: 6 | 9,
-      position: string,
-      handKey: string,
-      chosen: "raise" | "fold",
-    ): { correct: boolean; standard: "raise" | "fold"; handKey: string } | null;
-    classifyRfiHand?(
-      handKey: string,
-    ):
-      | "pair"
-      | "suited_ace"
-      | "suited_broadway"
-      | "offsuit_broadway"
-      | "suited_connector"
-      | "trash"
-      | null;
-    rfiPositionBand?(
-      tableSize: 6 | 9,
-      position: string,
-    ): "early" | "middle" | "late" | "blinds" | null;
-    rfiBorderline?(
-      tableSize: 6 | 9,
-      position: string,
-      handKey: string,
-    ): "inside" | "outside" | null;
-    rfiPlayersBehind?(tableSize: 6 | 9, position: string): number | null;
-    rfiPositionName?(position: string): string;
-    rfiCategoryLabel?(category: string): string;
-    rfiTeachingHint?(
-      tableSize: 6 | 9,
-      position: string,
-      handKey: string,
-    ): {
-      concept: string;
-      reveal: string;
-      standard: "raise" | "fold";
-    } | null;
-    explainRfiDecision?(
-      tableSize: 6 | 9,
-      position: string,
-      handKey: string,
-      chosen: "raise" | "fold",
-    ): {
-      verdict: "correct" | "mistake";
-      badge: "Best" | "Borderline" | "Mistake";
-      reason: string;
-      borderline: "inside" | "outside" | null;
-      category: string;
-      band: string;
-      positionName: string;
-      playersBehind: number;
-      categoryLabel: string;
-      why: string[];
-      ruleOfThumb: string;
-    } | null;
-    rfiChart(
-      tableSize: 6 | 9,
-      position: string,
-    ): Array<{ key: string; action: "raise" | "fold"; row: number; col: number }> | null;
-    dealRandomRfiSpot(
-      tableSize: 6 | 9,
-      random?: () => number,
-    ): {
-      tableSize: 6 | 9;
-      position: string;
-      cards: [PublicCard, PublicCard];
-      handKey: string;
-      standard: "raise" | "fold";
-    };
-  }
 
-  const RfiRanges: RfiRangesAPI;
 
-  interface VsOpenRangesAPI {
-    facingHeroPositions(tableSize: 6 | 9): readonly string[];
-    facingOpenerPositions(tableSize: 6 | 9, hero: string): readonly string[];
-    isValidFacingPair(tableSize: 6 | 9, hero: string, opener: string): boolean;
-    standardFacingAction(
-      tableSize: 6 | 9,
-      hero: string,
-      opener: string,
-      handKey: string,
-    ): "fold" | "call" | "raise" | null;
-    gradeFacingAction(
-      tableSize: 6 | 9,
-      hero: string,
-      opener: string,
-      handKey: string,
-      chosen: "fold" | "call" | "raise",
-    ): { correct: boolean; standard: "fold" | "call" | "raise"; handKey: string } | null;
-    facingBorderline?(
-      tableSize: 6 | 9,
-      hero: string,
-      opener: string,
-      handKey: string,
-    ): "inside" | "outside" | null;
-    facingChart(
-      tableSize: 6 | 9,
-      hero: string,
-      opener: string,
-    ): Array<{ key: string; action: "fold" | "call" | "raise"; row: number; col: number }> | null;
-    facingTeachingHint?(
-      tableSize: 6 | 9,
-      hero: string,
-      opener: string,
-      handKey: string,
-    ): {
-      concept: string;
-      reveal: string;
-      standard: "fold" | "call" | "raise";
-    } | null;
-    explainFacingDecision?(
-      tableSize: 6 | 9,
-      hero: string,
-      opener: string,
-      handKey: string,
-      chosen: "fold" | "call" | "raise",
-    ): {
-      verdict: "correct" | "mistake";
-      badge: "Best" | "Fine" | "Mistake";
-      reason: string;
-      borderline: "inside" | "outside" | null;
-      borderlineNote: string | null;
-      category: string;
-      categoryLabel: string;
-      heroName: string;
-      openerName: string;
-      why: string[];
-      ruleOfThumb: string;
-    } | null;
-    dealRandomFacingSpot(
-      tableSize: 6 | 9,
-      options?: {
-        random?: () => number;
-        smallBlind?: number;
-        bigBlind?: number;
-        startingStack?: number;
-      },
-    ): {
-      tableSize: 6 | 9;
-      heroPosition: string;
-      openerPosition: string;
-      callers: string[];
-      cards: [PublicCard, PublicCard];
-      handKey: string;
-      standard: "fold" | "call" | "raise";
-      bigBlind: number;
-      smallBlind: number;
-      openTo: number;
-      toCall: number;
-      pot: number;
-      minRaiseTo: number;
-      maxRaiseTo: number;
-      preferredRaiseTo: number;
-    };
-    FACING_OPEN_BB_MULT?: number;
-  }
-
-  const VsOpenRanges: VsOpenRangesAPI;
-
-  interface PreflopTrainerAPI {
-    bind(doc?: Document): { destroy: () => void } | null;
-    STATS_KEY: string;
-    TABLE_KEY: string;
-    DRILL_KEY?: string;
-  }
-
-  const PreflopTrainer: PreflopTrainerAPI;
 
   const InviteUrl: InviteUrlAPI;
 
@@ -672,7 +428,6 @@ declare global {
     buttonHtml(options: HoldemButtonHtmlOptions): string;
     textActionLinkHtml(id: string, label: string): string;
     iconCloseSvg(): string;
-    verdictIconSvg(kind: "best" | "mistake" | "neutral"): string;
     isAllowedButtonVariant(className: string): boolean;
   }
 
@@ -723,10 +478,6 @@ declare global {
     CheckFold?: CheckFoldAPI;
     ReadyClock?: ReadyClockAPI;
     InviteUrl?: InviteUrlAPI;
-    RfiRanges?: RfiRangesAPI;
-    VsOpenRanges?: VsOpenRangesAPI;
-    PreflopTrainer?: PreflopTrainerAPI;
-    Coach?: CoachAPI;
     TableSounds?: TableSoundsConstructor;
     HoldemFormat?: HoldemFormatAPI;
     HoldemKeybinds?: HoldemKeybindsAPI;
@@ -815,21 +566,6 @@ declare global {
   var shareGameBtn: HTMLButtonElement;
   var backToMenuBtn: HTMLButtonElement;
   var sitOutBtn: HTMLButtonElement;
-  var handReviewBtn: HTMLButtonElement | null;
-  var handReviewChrome: HTMLElement;
-  var handReviewCloseBtn: HTMLButtonElement;
-  var handReviewSummary: HTMLElement;
-  var handReviewVerdict: HTMLElement;
-  var handReviewRetryBar: HTMLElement;
-  var handReviewTimeline: HTMLElement;
-  var handReviewStepLabel: HTMLElement;
-  var handReviewStartBtn: HTMLButtonElement;
-  var handReviewPrevBtn: HTMLButtonElement;
-  var handReviewNextBtn: HTMLButtonElement;
-  var handReviewEndBtn: HTMLButtonElement;
-  var handReviewActive: boolean;
-  var handReviewSavedState: ClientRoom | null;
-  var handReviewRetryItem: { verdict: string } | null;
   var lastHandReplay: {
     steps: Array<{
       id: string;
@@ -1180,118 +916,11 @@ declare global {
   function flashCopyIcon(root?: HTMLElement | null): void;
   function writeClipboardText(text: string): Promise<boolean>;
   function copyText(text: string, button: HTMLElement): Promise<void>;
-  function handReviewFeatureAvailable(room?: ClientRoom | null): boolean;
-  function hasReviewableCompletedHand(room?: ClientRoom | null): boolean;
-  function syncHandReviewBtn(): void;
   var handRecording: {
     handNumber: number;
     heroId: string;
     heroCodes: [string, string];
     steps: unknown[];
   } | null;
-  var handReviewLastLogId: string;
-  function openHandReview(): void;
-  function hideHandReview(): void;
-  function paintHandReviewStep(index: number, options?: { force?: boolean }): void;
-  function continueHandReview(): void;
-  function handReviewStepBy(delta: number): void;
-  function handReviewLandableIndexes(): number[];
-  function handReviewJumpToStart(): void;
-  function handReviewJumpToEnd(): void;
-  function syncHandReviewNavButtons(): void;
-  function submitHandReviewRetryAction(payload: Record<string, unknown>): void;
-  function recordHandReviewRoom(room: ClientRoom): void;
 
-  interface HandReviewAPI {
-    legalRaiseTo(
-      rawValue: unknown,
-      bounds?: { minRaiseTo?: number; maxRaiseTo?: number; step?: number },
-    ): number;
-    recommendAction(input: Record<string, unknown>): {
-      action: string;
-      raiseTo: number | null;
-      advice: unknown;
-      potOdds: number;
-    };
-    gradeHandDecision(
-      decision: Record<string, unknown>,
-      options?: Record<string, unknown>,
-    ): {
-      id: string;
-      street: string;
-      boardCodes: string[];
-      heroCodes: [string, string];
-      pot: number;
-      toCall: number;
-      currentBet: number;
-      taken: string;
-      raiseTo: number | null;
-      equity: number;
-      potOdds: number;
-      recommended: string;
-      recommendedRaiseTo: number | null;
-      verdict: "best" | "fine" | "mistake";
-      badge: string;
-      reason: string;
-    };
-    buildHandReview(
-      decisions: readonly Record<string, unknown>[],
-      options?: { equityFor?: (decision: Record<string, unknown>) => number },
-    ): {
-      items: Array<{
-        verdict: "best" | "fine" | "mistake";
-        badge: string;
-        reason: string;
-      }>;
-      best: number;
-      fine: number;
-      mistake: number;
-      summary: string;
-    };
-    buildHandReplay(recording: Record<string, unknown>): {
-      steps: Array<{
-        id: string;
-        index: number;
-        label: string;
-        decision: {
-          verdict: "best" | "fine" | "mistake";
-          badge: string;
-          reason: string;
-          taken: string;
-          raiseTo: number | null;
-        } | null;
-        isHeroDecision: boolean;
-      }>;
-      items: Array<{ verdict: string }>;
-      best: number;
-      fine: number;
-      mistake: number;
-      summary: string;
-    };
-    gradeRetry(
-      item: { recommended: string; recommendedRaiseTo: number | null },
-      taken: string,
-    ): { correct: boolean; line: string };
-    formatDecisionHeadline(item: {
-      street: string;
-      taken: string;
-      raiseTo: number | null;
-    }): string;
-    formatVerdictBadge(item: { verdict: string; badge: string }): string;
-    formatVerdictWhy(item: { reason: string }): string;
-    formatMistakeNudge?(): string;
-    formatReviewSummary?(
-      decisions: number,
-      best: number,
-      fine: number,
-      mistake: number,
-    ): string;
-    formatVerdictLine(item: {
-      verdict: string;
-      badge: string;
-      reason: string;
-    }): string;
-  }
-
-  const HandReview: HandReviewAPI;
 }

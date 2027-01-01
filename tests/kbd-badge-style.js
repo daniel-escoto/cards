@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * Key badges on colored buttons (Fold danger, Call/Raise primary) match main:
- * translucent dark fill, light border, white letter — game table and Trainer.
+ * translucent dark fill, light border, white letter — game table.
  */
 const assert = require("node:assert/strict");
 const fs = require("node:fs");

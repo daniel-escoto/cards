@@ -39,17 +39,6 @@ export async function openOfflineTable(page: Page, name = "Alex") {
   await page.waitForSelector("#tableView:not(.hidden)", { timeout: 15000 });
 }
 
-export async function openTrainer(page: Page) {
-  await gotoFresh(page, "/");
-  await page.waitForSelector("#welcome");
-  const trainerBtn = page.locator("#trainerBtn, [data-open-trainer], a[href='/trainer']").first();
-  if (await trainerBtn.count()) {
-    await trainerBtn.click();
-  } else {
-    await page.goto("/trainer", { waitUntil: "networkidle" });
-  }
-  await page.waitForSelector("#trainerView:not(.hidden)", { timeout: 15000 });
-}
 
 /** Deterministic room snapshot for live-table screenshot scenes. */
 export function forceTableState(
@@ -407,7 +396,6 @@ export function forceTableState(
       room = {
         ...room,
         offline: true,
-        coachAvailable: true,
         phase: "complete",
         pot: 0,
         toCall: 0,
@@ -447,7 +435,6 @@ export function forceTableState(
       room = {
         ...room,
         offline: !money,
-        coachAvailable: false,
         moneyMode: money,
         buyInCents: money ? 2500 : 0,
         chipValueCents: money ? 2.5 : 0,
@@ -517,7 +504,6 @@ export function forceTableState(
       room = {
         ...room,
         offline: false,
-        coachAvailable: false,
         phase: "complete",
         pot: 0,
         toCall: 0,
@@ -704,7 +690,6 @@ export function forceCrowdedInHand(
     const room = {
       ...base,
       offline: Boolean(opts.offline),
-      coachAvailable: Boolean(opts.offline),
       phase: "preflop",
       status: "playing",
       pot: 30,
@@ -802,7 +787,6 @@ export function forceCrowdedShowdown(
     const room = {
       ...base,
       offline: opts.offline,
-      coachAvailable: opts.offline,
       phase: "showdown",
       status: "playing",
       pot: 420,
@@ -841,88 +825,4 @@ export async function openSettings(page: Page) {
   await page.waitForSelector("#menuSettingsView:not(.hidden)");
 }
 
-export async function openTrainerMenu(page: Page) {
-  await page.click("#trainerMenuBtn");
-  await page.waitForSelector("#trainerMenuModal:not(.hidden)");
-}
 
-/** Force a stable trainer spot via PreflopTrainerTest.forceSpot when available. */
-export async function forceTrainerScene(
-  page: Page,
-  scene: "question" | "answered" | "facing-raise",
-) {
-  await page.evaluate((sceneName) => {
-    const hook = (
-      window as unknown as {
-        PreflopTrainerTest?: { forceSpot?: (spot: Record<string, unknown>) => void };
-      }
-    ).PreflopTrainerTest?.forceSpot;
-    if (typeof hook !== "function") return;
-
-    if (sceneName === "facing-raise") {
-      hook({
-        kind: "facing",
-        tableSize: 6,
-        position: "BB",
-        openerPosition: "BTN",
-        callers: [],
-        cards: [
-          { rank: "A", suit: "♠", code: "As", color: "black" },
-          { rank: "K", suit: "♠", code: "Ks", color: "black" },
-        ],
-        handKey: "AKs",
-        standard: "call",
-        openTo: 60,
-        toCall: 40,
-        pot: 90,
-        minRaiseTo: 100,
-        maxRaiseTo: 1000,
-        raiseTo: 60,
-        answered: false,
-        chosen: null,
-        correct: null,
-        hintStep: 0,
-        whyOpen: false,
-        scored: false,
-      });
-      return;
-    }
-    if (sceneName === "answered") {
-      hook({
-        kind: "rfi",
-        tableSize: 6,
-        position: "BTN",
-        cards: [
-          { rank: "A", suit: "♠", code: "As", color: "black" },
-          { rank: "A", suit: "♥", code: "Ah", color: "red" },
-        ],
-        handKey: "AA",
-        standard: "raise",
-        answered: true,
-        chosen: "raise",
-        correct: true,
-        hintStep: 0,
-        whyOpen: false,
-        scored: true,
-      });
-      return;
-    }
-    hook({
-      kind: "rfi",
-      tableSize: 6,
-      position: "CO",
-      cards: [
-        { rank: "K", suit: "♠", code: "Ks", color: "black" },
-        { rank: "Q", suit: "♠", code: "Qs", color: "black" },
-      ],
-      handKey: "KQs",
-      standard: "raise",
-      answered: false,
-      chosen: null,
-      correct: null,
-      hintStep: 0,
-      whyOpen: false,
-      scored: false,
-    });
-  }, scene);
-}

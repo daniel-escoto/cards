@@ -24,9 +24,7 @@
     { id: "showHand", label: "Show hand", defaultKey: "h" },
     { id: "showBoard", label: "Show rest of board", defaultKey: "b" },
     { id: "menu", label: "Table menu", defaultKey: "m" },
-    // R is raise — use V (reView) for hand-complete Review hand.
-    { id: "reviewHand", label: "Review hand", defaultKey: "v" },
-    // Y = buY in / rebuY; G = restart Game (avoid T — Trainer Try again).
+    // Y = buY in / rebuY; G = restart Game.
     { id: "rebuy", label: "Rebuy / buy in", defaultKey: "y" },
     { id: "restart", label: "Restart game", defaultKey: "g" },
   ];

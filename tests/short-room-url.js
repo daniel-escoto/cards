@@ -24,9 +24,6 @@ app.get("/healthz", (_req, res) => {
 });
 app.use(express.static(publicDir));
 app.use("/shared", express.static(sharedDir));
-app.get("/trainer", (_req, res) => {
-  res.sendFile(path.join(publicDir, "index.html"));
-});
 app.get("/:code", (req, res, next) => {
   const code = String(req.params.code || "");
   if (!/^[A-Za-z0-9]{6}$/i.test(code)) {
@@ -73,10 +70,6 @@ async function main() {
     const lower = await request(server, "/ll3rjf");
     assert.equal(lower.status, 200);
     assert.equal(lower.body, indexHtml);
-
-    const trainer = await request(server, "/trainer");
-    assert.equal(trainer.status, 200);
-    assert.equal(trainer.body, indexHtml);
 
     const css = await request(server, "/styles.css");
     assert.equal(css.status, 200);

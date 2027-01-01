@@ -1,6 +1,6 @@
 # Agents
 
-Before any UI work (buttons, menus, Trainer, Hand Review, layout, CSS, icons):
+Before any UI work (buttons, menus, layout, CSS, icons):
 
 1. Read **[DESIGN.md](./DESIGN.md)** and follow it.
 2. Reuse **`public/ui.ts`** (`HoldemUI`) and shared CSS classes — do not invent one-off controls.

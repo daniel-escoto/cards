@@ -96,8 +96,6 @@ function buildHarness() {
     raiseControlsDisabled: false,
     mergePassiveConfirm: false,
     confirmActionBtn: null,
-    handReviewActive: false,
-    handReviewRetryItem: null,
     checkFoldSession: CheckFold.createSession(),
     CheckFold,
     HoldemUI: undefined,

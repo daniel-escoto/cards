@@ -8,8 +8,6 @@ const fs = require("node:fs");
 const path = require("node:path");
 
 const tableSrc = fs.readFileSync(path.join(__dirname, "../public/app-table.ts"), "utf8");
-const trainerSrc = fs.readFileSync(path.join(__dirname, "../public/trainer.ts"), "utf8");
-
 assert.match(
   tableSrc,
   /All in matches ½ pot \/ Pot: stage the amount|stage the amount; confirm button sends/,
@@ -23,17 +21,6 @@ assert.match(
   tableSrc,
   /raiseState\.value >= raiseState\.max[\s\S]{0,120}?All in \$\{formatted\}/,
   "confirm button reads All in N at max",
-);
-
-assert.doesNotMatch(
-  trainerSrc,
-  /if \(option\.allIn\) \{\s*answerFacing\("raise"\)/,
-  "Trainer All in must not answer immediately",
-);
-assert.match(
-  trainerSrc,
-  /spot\.raiseTo >= spot\.maxRaiseTo[\s\S]{0,80}?All in \$\{spot\.raiseTo\}/,
-  "Trainer confirm reads All in N at max",
 );
 
 console.log("All-in confirm checks passed.");
