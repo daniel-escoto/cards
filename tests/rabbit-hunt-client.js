@@ -45,6 +45,22 @@ const vm = require("node:vm");
     css,
     /@media \(max-width: 779px\)\s*\{[^}]*\.card\.rabbit-hint \.rabbit-shortcut[^}]*display:\s*none/s,
   );
+  // Desktop: badge stays readable on the felt (high-contrast keycap, not clipped).
+  assert.match(
+    css,
+    /\.card\.rabbit-hint \.rabbit-shortcut\s*\{[^}]*z-index:\s*3/s,
+    "rabbit shortcut sits above board chrome",
+  );
+  assert.match(
+    css,
+    /\.card\.rabbit-hint \.rabbit-shortcut\s*>\s*kbd\s*\{[^}]*color:\s*var\(--color-raw-90\)[^}]*background:\s*color-mix/s,
+    "rabbit B badge uses high-contrast keycap color on felt",
+  );
+  assert.match(
+    css,
+    /\.community,\s*\.card\.rabbit-facedown,\s*\.card\.rabbit-hint\s*\{[^}]*overflow:\s*visible/s,
+    "board / rabbit slots must not clip the B badge",
+  );
 }
 
 // 2. Keyboard + tap flow through the real listener (DOM / socket stubbed).

@@ -1575,9 +1575,11 @@ function renderLevelClock(room: ClientRoom | null = state) {
   if (!levelClock || !levelClockLabel || !levelClockValue) return;
   if (!room?.tournamentMode) {
     levelClock.classList.add("hidden");
+    levelClock.hidden = true;
     return;
   }
   levelClock.classList.remove("hidden");
+  levelClock.hidden = false;
   const levelNumber = Math.max(1, Math.floor(Number(room.tournamentLevelIndex) || 0) + 1);
   const blinds = `${room.smallBlind}/${room.bigBlind}`;
   const tournamentOver = room.phase === "gameover";

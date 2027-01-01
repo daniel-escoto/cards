@@ -41,7 +41,10 @@ assert.match(eventsSrc, /hand-review-continue/);
 assert.match(eventsSrc, /event\.key === "Enter"/);
 
 // Close lives in the hand-row (top-right with pot), sized like shared icon-btn.
-assert.match(css, /\.hand-row \.hand-review-close\.icon-btn\s*\{[^}]*min-height:\s*42px/s);
+assert.match(
+  css,
+  /\.hand-row \.hand-review-close\.icon-btn(?::not\(\[hidden\]\))?(?::not\(\.hidden\))?\s*\{[^}]*min-height:\s*42px/s,
+);
 assert.match(html, /hand-row[\s\S]*id="handReviewCloseBtn"/);
 assert.match(tableSrc, /handReviewCloseBtn\.hidden = false/);
 assert.match(tableSrc, /hand-review-advance/);
